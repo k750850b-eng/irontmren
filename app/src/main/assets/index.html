@@ -1,0 +1,1247 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>سجل الحديد</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: one narrow column, bottom tab bar, four training days as the main axis.
+   Palette: cool green-grey neutrals, steel blue accent, green = done / normal, amber = hard, red = extreme. */
+:root{
+  --bg:#F1F4F2; --surface:#FFFFFF; --surface2:#E7ECE9; --ink:#14201B; --muted:#586861; --line:#D6DEDA;
+  --accent:#25589F; --accent-ink:#FFFFFF; --accent-soft:#DDE8F7;
+  --done:#1D7F4E; --done-ink:#FFFFFF; --warn:#8A5204; --warn-soft:#FBEBC9; --bad:#B03A2A;
+  --font:'IBM Plex Sans Arabic',system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;
+  --num:'Barlow Condensed','IBM Plex Sans Arabic',system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0E1411; --surface:#161E1A; --surface2:#202A25; --ink:#E6EDE9; --muted:#8FA198; --line:#2A3730;
+    --accent:#7FAEEF; --accent-ink:#0B1626; --accent-soft:#1B2B44;
+    --done:#52C58C; --done-ink:#08140E; --warn:#E3AE48; --warn-soft:#3A2D12; --bad:#E48A79;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0E1411; --surface:#161E1A; --surface2:#202A25; --ink:#E6EDE9; --muted:#8FA198; --line:#2A3730;
+  --accent:#7FAEEF; --accent-ink:#0B1626; --accent-soft:#1B2B44;
+  --done:#52C58C; --done-ink:#08140E; --warn:#E3AE48; --warn-soft:#3A2D12; --bad:#E48A79;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{
+  margin:0; background:var(--bg); color:var(--ink); font-family:var(--font); font-size:15px; line-height:1.55; direction:rtl;
+  padding-block:14px 110px;
+  padding-left:max(16px,env(safe-area-inset-left,0px)); padding-right:max(16px,env(safe-area-inset-right,0px));
+}
+#app{max-width:640px;margin:0 auto}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+h1,h2,h3,p{margin:0}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.top h1{font-size:22px;font-weight:700}
+.today{font-size:13px;color:var(--muted)}
+.notice{margin-top:10px;padding:9px 12px;border-radius:10px;background:var(--warn-soft);color:var(--warn);font-size:13px}
+
+.days{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:14px 0 14px}
+.day{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:8px 4px;display:flex;flex-direction:column;align-items:center;min-width:0}
+.day b{font-family:var(--num);font-size:22px;font-weight:600;line-height:1.1}
+.day span{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.day.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.day.on span{color:inherit;opacity:.92}
+.dayhead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:10px}
+.dayhead h2{font-size:18px;font-weight:700}
+.dayhead p{font-size:13px;color:var(--muted);white-space:nowrap}
+
+.pre{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
+.pre h3{font-size:15px;font-weight:700;margin-bottom:2px}
+.pl{font-size:12px;color:var(--muted);margin:12px 0 6px}
+.lvls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.lvl{border:1.5px solid var(--line);background:var(--bg);border-radius:10px;padding:10px 4px;text-align:center;display:flex;flex-direction:column;gap:2px;min-width:0}
+.lvl b{font-size:14px;font-weight:700}
+.lvl small{font-size:11px;color:var(--muted);line-height:1.35}
+.lvl.on{background:var(--surface2)}
+.lvl[data-l="normal"].on{border-color:var(--done)}
+.lvl[data-l="hard"].on{border-color:var(--warn)}
+.lvl[data-l="extreme"].on{border-color:var(--bad)}
+.linfo{margin-top:10px;font-size:13px;line-height:1.65;padding:10px 12px;border-radius:10px;background:var(--surface2)}
+.linfo .tot{font-weight:700}
+.linfo ul{margin:6px 0 0;padding-inline-start:18px}
+.togglebtn{width:100%;display:flex;justify-content:space-between;align-items:center;border:0;border-top:1px solid var(--line);background:none;padding:12px 0 0;margin-top:14px;font-size:14px;font-weight:600;text-align:start}
+.togglebtn span{font-size:12px;color:var(--accent)}
+.s5,.s4{display:grid;gap:4px}
+.s5{grid-template-columns:repeat(5,minmax(0,1fr))}
+.s4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.opt{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:9px 2px;font-size:13px;font-weight:600;color:var(--muted);min-width:0;font-family:var(--font)}
+.opt.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.opt.warnon.on{background:var(--bad);border-color:var(--bad);color:#fff}
+.scl{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:3px}
+.reco{margin-top:12px;padding:10px 12px;border-radius:10px;background:var(--accent-soft);font-size:13px;line-height:1.65}
+.reco b{font-weight:700}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.btn2{border:1px solid var(--accent);background:none;color:var(--accent);border-radius:8px;padding:6px 12px;font-size:13px;font-weight:600}
+.recfoot{font-size:12px;color:var(--muted);margin-top:8px}
+
+.sumbar{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:14px}
+.sumrow{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.sumcell .n{font-family:var(--num);font-size:30px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
+.sumcell .l{font-size:12px;color:var(--muted);margin-top:2px}
+.sumcmp{margin-top:10px;padding-top:10px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+.up{color:var(--done)} .down{color:var(--bad)} .same{color:var(--muted)}
+.num{font-variant-numeric:tabular-nums;unicode-bidi:isolate}
+
+.grp{font-size:13px;font-weight:600;color:var(--muted);margin:16px 0 8px}
+.ex{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 12px 10px;margin-bottom:12px}
+.ex.off{border-style:dashed}
+.offnote{font-size:13px;color:var(--muted);margin:6px 0 2px}
+.ex-h{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.ex-h h3{font-size:16px;font-weight:600;min-width:0;overflow-wrap:anywhere;direction:ltr;text-align:left}
+.tgtbox{display:flex;flex-direction:column;align-items:flex-end;flex:none}
+.tgt{font-family:var(--num);font-size:18px;font-weight:600;color:var(--accent);white-space:nowrap;direction:ltr;line-height:1.3}
+.orig{font-size:11px;color:var(--warn)}
+.last{font-size:13px;color:var(--muted);margin:4px 0 10px;min-height:20px}
+.last .vals{color:var(--ink);direction:ltr;unicode-bidi:isolate;display:inline-block}
+.sh,.set{display:grid;grid-template-columns:26px minmax(0,1fr) minmax(0,1fr) 46px;gap:8px;align-items:center}
+.sh{font-size:12px;color:var(--muted);margin-bottom:4px;text-align:center}
+.set{margin-bottom:6px}
+.sn{font-family:var(--num);font-size:18px;color:var(--muted);text-align:center}
+.set input{width:100%;min-width:0;height:46px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:600 18px var(--font);text-align:center;font-variant-numeric:tabular-nums;direction:ltr}
+.set input::placeholder{color:var(--muted);opacity:.55;font-weight:400}
+.set.isdone input{border-color:var(--done)}
+.done{width:46px;height:46px;border-radius:10px;border:1.5px solid var(--line);background:var(--surface);display:grid;place-items:center;color:transparent;padding:0}
+.done svg{width:22px;height:22px;display:block}
+.done.on{background:var(--done);border-color:var(--done);color:var(--done-ink)}
+.setbtns{display:flex;gap:16px}
+.linkbtn{background:none;border:0;color:var(--accent);padding:6px 0;font-size:13px;font-weight:600}
+.cmp{font-size:13px;margin-top:4px}
+.sug{margin-top:8px;padding:8px 10px;border-radius:8px;background:var(--warn-soft);color:var(--warn);font-size:13px;line-height:1.55}
+.note{width:100%;min-height:42px;margin-top:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);padding:8px 10px;font:14px/1.5 var(--font);resize:vertical}
+.primary{width:100%;height:52px;border:0;border-radius:12px;background:var(--accent);color:var(--accent-ink);font-size:16px;font-weight:700}
+.primary:disabled{opacity:.4;cursor:default}
+.help{font-size:12px;color:var(--muted);text-align:center;margin-top:8px}
+.empty{padding:28px 14px;text-align:center;color:var(--muted);background:var(--surface);border:1px dashed var(--line);border-radius:12px;font-size:14px}
+
+.chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 12px}
+.chip{flex:none;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 14px;font-size:13px;font-weight:600;color:var(--muted)}
+.chip.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.ses{background:var(--surface);border:1px solid var(--line);border-radius:12px;margin-bottom:10px;overflow:hidden}
+.ses-h{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;text-align:start;background:none;border:0;padding:12px 14px}
+.ses-h b{font-size:15px;font-weight:600;display:block}
+.ses-h small{font-size:12px;color:var(--muted);display:block}
+.ses-m{text-align:end;font-size:12px;color:var(--muted)}
+.ses-m strong{display:block;font-family:var(--num);font-size:20px;font-weight:600;color:var(--ink);line-height:1.2}
+.badge{display:inline-block;padding:0 8px;border-radius:999px;font-size:11px;font-weight:600;background:var(--surface2);color:var(--muted);margin-inline-end:4px;vertical-align:middle}
+.badge.normal{color:var(--done)} .badge.hard{background:var(--warn-soft);color:var(--warn)} .badge.extreme{color:var(--bad)} .badge.rest{background:var(--accent-soft);color:var(--accent)}
+.ses-b{padding:0 14px 12px;border-top:1px solid var(--line)}
+.prebox{font-size:13px;color:var(--muted);padding:10px 0;border-bottom:1px solid var(--line);line-height:1.7}
+.sx{padding:10px 0;border-bottom:1px solid var(--line)}
+.sx:last-of-type{border-bottom:0}
+.sx h4{margin:0 0 2px;font-size:14px;font-weight:600;direction:ltr;text-align:left}
+.sx .vals{font-size:13px;direction:ltr;text-align:left;font-variant-numeric:tabular-nums}
+.sx .vals i{font-style:normal;color:var(--muted);text-decoration:line-through}
+.sx p{font-size:13px;color:var(--muted);margin-top:2px}
+.danger{background:none;border:1px solid var(--line);color:var(--bad);border-radius:8px;padding:6px 12px;font-size:13px;font-weight:600}
+.row-actions{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+.card h3{font-size:15px;font-weight:700;margin-bottom:10px}
+label.fld{display:block;font-size:12px;color:var(--muted);margin-bottom:10px}
+select,.tin{width:100%;height:46px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:500 16px var(--font);padding:0 10px}
+select{direction:ltr;text-align:left}
+.seg{display:flex;gap:4px;background:var(--surface2);padding:3px;border-radius:10px;margin-bottom:12px}
+.seg button{flex:1;border:0;background:none;padding:8px 4px;border-radius:8px;font-size:13px;font-weight:600;color:var(--muted)}
+.seg button.on{background:var(--surface);color:var(--ink);box-shadow:0 1px 0 var(--line)}
+.chart svg{width:100%;height:auto;display:block;direction:ltr}
+.ax{fill:var(--muted);font:12px var(--num)}
+.grid{stroke:var(--line);stroke-width:1}
+.ln{fill:none;stroke:var(--accent);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
+.ar{fill:var(--accent-soft)}
+.dot{fill:var(--accent);stroke:var(--surface);stroke-width:2}
+.val{fill:var(--ink);font:600 12px var(--num)}
+.bar{fill:var(--accent);opacity:.5}
+.bar.cur{opacity:1}
+.chg{font-size:13px;color:var(--muted);margin-top:8px}
+.tbl{display:grid;grid-template-columns:auto 1fr auto;gap:8px 12px;font-size:13px;align-items:baseline}
+.tbl .h{color:var(--muted);font-size:12px}
+.tbl .v{direction:ltr;text-align:left;font-variant-numeric:tabular-nums}
+.tbl .r{text-align:end;font-variant-numeric:tabular-nums}
+.imp{display:grid;grid-template-columns:auto repeat(3,1fr);gap:8px 12px;font-size:13px;align-items:baseline}
+.imp .h{color:var(--muted);font-size:12px}
+.imp .c{text-align:center;font-variant-numeric:tabular-nums}
+
+.hint{font-size:13px;color:var(--muted);margin:12px 0}
+.pday .dname{font-weight:700;margin-bottom:10px}
+.prow{padding:10px 0;border-top:1px solid var(--line)}
+.prow .pn{direction:ltr;text-align:left;margin-bottom:8px}
+.pnums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.pnums label{font-size:11px;color:var(--muted);display:block}
+.pnums .tin,.pnums select{height:42px;font-size:15px;text-align:center;direction:ltr;padding:0 4px;margin-top:2px}
+.pact{display:flex;gap:6px;margin-top:8px}
+.mini{background:var(--surface2);border:0;border-radius:8px;padding:6px 12px;font-size:12px;font-weight:600;color:var(--muted)}
+.mini.del{color:var(--bad);margin-inline-start:auto}
+.ghost{width:100%;height:44px;border:1px dashed var(--line);background:none;border-radius:10px;color:var(--accent);font-size:14px;font-weight:600;margin-top:6px}
+
+.gwrap:empty{display:none}
+.guide{margin:4px 0 10px;padding:10px;border-radius:10px;background:var(--surface2)}
+.gimgs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.gp{margin:0;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:4px 4px 6px;min-width:0}
+.gp svg{width:100%;height:auto;display:block;direction:ltr}
+.gp figcaption{text-align:center;font-size:12px;color:var(--muted)}
+.gmus,.gtip{font-size:13px;margin-top:10px;line-height:1.65}
+.gsteps{margin:8px 0 0;padding-inline-start:20px;font-size:13px;line-height:1.7}
+.gsteps li{margin-bottom:2px}
+svg .bd{fill:none;stroke:var(--ink);stroke-width:4.5;stroke-linecap:round;stroke-linejoin:round}
+svg .hd{fill:var(--surface);stroke:var(--ink);stroke-width:3.5}
+svg .fg.ghost .bd{stroke:var(--muted);opacity:.32}
+svg .fg.ghost .hd{fill:none;stroke:var(--muted);opacity:.32}
+svg .fg.bad .bd,svg .fg.bad .hd{stroke:var(--bad)}
+svg .eq{fill:none;stroke:var(--accent);stroke-width:3;stroke-linecap:round}
+svg .eqf{fill:var(--accent);stroke:none}
+svg .eqt{fill:none;stroke:var(--muted);stroke-width:7;stroke-linecap:round;opacity:.4}
+svg .eqs{fill:none;stroke:var(--muted);stroke-width:2.5;stroke-linecap:round;opacity:.55}
+svg .cbl{fill:none;stroke:var(--muted);stroke-width:1.5;stroke-dasharray:3 3}
+svg .fl{stroke:var(--line);stroke-width:2}
+svg .step{fill:var(--muted);opacity:.4}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surface);border-top:1px solid var(--line);
+  padding:6px max(10px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-left,0px))}
+.tabs-in{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.tab{border:0;background:none;padding:10px 4px;border-radius:10px;font-size:14px;font-weight:600;color:var(--muted)}
+.tab.on{color:var(--accent);background:var(--accent-soft)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(78px + env(safe-area-inset-bottom,0px));z-index:30;max-width:min(92vw,420px);
+  background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;text-align:center;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.show{opacity:1}
+@media (prefers-reduced-motion: reduce){.toast{transition:none}}
+</style>
+<style>[hidden]{display:none!important}html{-webkit-text-size-adjust:100%}</style>
+</head>
+<body>
+
+<div id="app">
+  <header class="top"><h1>سجل الحديد</h1><div class="today" id="today"></div></header>
+  <div class="notice" id="notice" hidden></div>
+  <main id="view"></main>
+</div>
+<nav class="tabs" aria-label="التنقل">
+  <div class="tabs-in">
+    <button class="tab" data-act="tab" data-tab="workout">التمرين</button>
+    <button class="tab" data-act="tab" data-tab="history">السجل</button>
+    <button class="tab" data-act="tab" data-tab="progress">التقدم</button>
+    <button class="tab" data-act="tab" data-tab="program">البرنامج</button>
+  </div>
+</nav>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+'use strict';
+document.documentElement.lang='ar';
+document.documentElement.dir='rtl';
+
+/* ---------- helpers ---------- */
+var $=function(s,r){return (r||document).querySelector(s)};
+var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function num(v){if(v===null||v===undefined||v==='')return null;var n=parseFloat(String(v).replace(',','.'));return isFinite(n)?n:null}
+function fw(n){return String(+Number(n).toFixed(2))}
+function fmt(n){return Number(n).toLocaleString('en-US',{maximumFractionDigits:1})}
+function sign(n){return n>0?'+':(n<0?'−':'')}
+function nk(n){return String(n||'').trim().toLowerCase()}
+function clone(o){return JSON.parse(JSON.stringify(o))}
+function avg(a){return a.reduce(function(x,y){return x+y},0)/a.length}
+function mkFmt(o){try{return new Intl.DateTimeFormat('ar-u-nu-latn',o)}catch(e){return new Intl.DateTimeFormat('en-GB',o)}}
+var dfShort=mkFmt({day:'numeric',month:'short'}), dfLong=mkFmt({weekday:'long',day:'numeric',month:'long'}), dfFull=mkFmt({weekday:'long',day:'numeric',month:'long',year:'numeric'});
+function dm(ts){var d=new Date(ts);return d.getDate()+'/'+(d.getMonth()+1)}
+function rid(){return Math.random().toString(36).slice(2,7)}
+function rng(ex){return ex.repMin===ex.repMax?String(ex.repMin):ex.repMin+'–'+ex.repMax}
+function shortName(d){return String(d.name||'').split('+')[0].trim()||'يوم'}
+function inferKind(name){return /raise|curl|extension|pushdown|face pull|calf|plank|fly|kickback|crunch/i.test(String(name))?'isolation':'compound'}
+function kindOf(ex){return ex.kind==='isolation'||ex.kind==='compound'?ex.kind:inferKind(ex.name)}
+
+/* ---------- default program ---------- */
+function mkDay(id,name,list){return {id:id,name:name,exercises:list.map(function(a,i){return {id:id+'e'+(i+1),name:a[0],sets:a[1],repMin:a[2],repMax:a[3],unit:a[4]||'reps',kind:inferKind(a[0])}})}}
+var DEFAULT_PROGRAM={days:[
+  mkDay('d1','صدر + كتف + ترايسبس',[['Incline Dumbbell Press',3,8,12],['Chest Press Machine',3,10,12],['Lateral Raises',3,12,15],['Shoulder Press',2,10,12],['Triceps Pushdown',3,10,15]]),
+  mkDay('d2','ظهر + بايسبس',[['Lat Pulldown',3,8,12],['Seated Cable Row',3,10,12],['Chest Supported Row',2,10,12],['Face Pull',2,12,15],['Dumbbell Biceps Curl',3,10,12]]),
+  mkDay('d3','أرجل + بطن',[['Leg Press',3,10,12],['Romanian Deadlift',3,8,12],['Seated Leg Curl',2,10,15],['Leg Extension',2,10,12],['Calf Raises',3,12,15],['Plank',3,30,45,'sec']]),
+  mkDay('d4','جسم كامل',[['Goblet Squat',2,10,12],['Chest Press',2,10,12],['Seated Row',2,10,12],['Lateral Raises',2,12,15],['Hammer Curl',2,10,12],['Triceps Pushdown',2,12,12]])
+]};
+
+/* ---------- work-effort levels ---------- */
+var LV={
+  normal:{n:'طبيعي',d:'البرنامج كاملاً',r:['تنفيذ البرنامج كاملاً بكل المجموعات والتكرارات.','يمكنك التفكير في زيادة الوزن إذا حققت الحد الأعلى بتقنية سليمة.']},
+  hard:{n:'شاق',d:'نحو 30–40% مجموعات أقل',r:['الأولوية للتمارين الأساسية، وتُخفَّف تمارين العزل أو تُخفى عند الحاجة.','لا زيادة في الأوزان في هذه الحصة.','حافظ على التقنية الصحيحة وتوقف قبل الفشل العضلي.']},
+  extreme:{n:'شديد جداً',d:'نحو 50% أو أقل',r:['التمارين الأساسية فقط، بأوزان مريحة.','لا زيادة في الأوزان ولا وصول إلى الفشل العضلي.','إن كان التعب شديداً أو معك ألم غير طبيعي، فالراحة خيار مقبول.']}
+};
+var SORE=['none','mild','medium','strong'];
+var SORE_L={none:'لا يوجد',mild:'خفيف',medium:'متوسط',strong:'شديد'};
+function blankPre(){return {work:null,fatigue:null,sleep:null,soreness:null,pain:false,energy:null}}
+
+/* Reduces SETS only (never reps or weights). Pure and deterministic; the base program is never changed. */
+function adjustSets(day,work){
+  var cur={},t=0,hasComp=false;
+  day.exercises.forEach(function(ex){cur[ex.id]=ex.sets;t+=ex.sets;if(kindOf(ex)==='compound')hasComp=true});
+  if(work!=='hard'&&work!=='extreme')return cur;
+  var total=t;
+  if(work==='extreme'&&hasComp){
+    day.exercises.forEach(function(ex){if(kindOf(ex)==='isolation'){total-=cur[ex.id];cur[ex.id]=0}});
+  }
+  var target=work==='hard'?Math.round(t*0.65):Math.floor(t*0.5);
+  if(t>=2)target=Math.min(target,t-1);
+  target=Math.max(target,1);
+  while(total>target){
+    var best=null;
+    day.exercises.forEach(function(ex,idx){
+      var n=cur[ex.id],iso=kindOf(ex)==='isolation',cost=null;
+      if(n<=0)return;
+      if(work==='hard'){
+        if(!iso){if(n>=3)cost=1;else if(n===2)cost=4}
+        else cost=n>=2?2:3;
+      }else{
+        if(iso)cost=1;
+        else{if(n>=3)cost=2;else if(n===2)cost=3}
+      }
+      if(cost===null)return;
+      if(!best||cost<best.cost||(cost===best.cost&&(n>best.n||(n===best.n&&idx>best.idx))))best={id:ex.id,cost:cost,n:n,idx:idx};
+    });
+    if(!best)break;
+    cur[best.id]--;total--;
+  }
+  return cur;
+}
+function recommend(pre){
+  if(pre.pain)return {level:'rest',pain:true};
+  var f=[],n=0;
+  if(pre.fatigue){f.push((pre.fatigue-1)/4);n++}
+  if(pre.sleep){f.push((5-pre.sleep)/4);n++}
+  if(pre.energy){f.push((5-pre.energy)/4);n++}
+  if(pre.soreness){f.push(SORE.indexOf(pre.soreness)/3);n++}
+  if(!n)return null;
+  if(pre.work)f.push({normal:0,hard:0.5,extreme:1}[pre.work]);
+  var m=avg(f);
+  return {level:m<0.25?'normal':m<0.5?'hard':m<0.75?'extreme':'rest'};
+}
+var RECO_TXT={
+  normal:'مؤشرات التعافي جيدة. يمكنك تنفيذ الحصة كاملة بالمجموعات المعتادة.',
+  hard:'التعافي متوسط. الأنسب حصة مخففة بنحو ثلث المجموعات، دون زيادة أوزان ودون فشل عضلي.',
+  extreme:'التعافي ضعيف. الأنسب التمارين الأساسية فقط بأوزان مريحة وبنحو نصف الحجم.',
+  rest:'المؤشرات تدل على حاجتك إلى الراحة. يوم راحة أو مشي خفيف خيار جيد اليوم.'
+};
+
+/* ---------- state ---------- */
+var state={
+  program:clone(DEFAULT_PROGRAM), sessions:[], drafts:{},
+  tab:'workout', dayId:'d1', histDay:'all', open:{}, confirmDel:null, recOpen:false, gopen:{},
+  progEx:null, metric:'top',
+  mode:'pending', sessionsLoaded:false, slow:false, lsOk:true, saving:false
+};
+function curDay(){return state.program.days.find(function(d){return d.id===state.dayId})||state.program.days[0]}
+
+/* ---------- storage backends ---------- */
+function localBackend(){
+  function get(k,def){try{var v=localStorage.getItem(k);return v?JSON.parse(v):def}catch(e){return def}}
+  function set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){state.lsOk=false;throw new Error('storage')}}
+  var sessions=get('wt:sessions',[]), listener=null;
+  function emit(){sessions.sort(function(a,b){return b.ts-a.ts});if(listener)listener(sessions.slice())}
+  return {
+    mode:'local',
+    load:function(){return Promise.resolve({program:get('wt:program',null),drafts:get('wt:drafts',{})})},
+    saveProgram:function(p){set('wt:program',p);return Promise.resolve()},
+    saveDrafts:function(d){set('wt:drafts',d);return Promise.resolve()},
+    addSession:function(s){
+      var rec=Object.assign({},s,{id:'s'+s.ts.toString(36)+rid()});
+      sessions.push(rec);
+      try{set('wt:sessions',sessions)}catch(e){sessions.pop();return Promise.reject(e)}
+      emit();return Promise.resolve();
+    },
+    delSession:function(id){
+      var prev=sessions;sessions=sessions.filter(function(s){return s.id!==id});
+      try{set('wt:sessions',sessions)}catch(e){sessions=prev;return Promise.reject(e)}
+      emit();return Promise.resolve();
+    },
+    watch:function(cb){listener=cb;emit();return function(){listener=null}}
+  };
+}
+function dbBackend(db,uid){
+  var base=db.collection('data/users/'+uid);
+  var refs={program:base.doc('program'),draft:base.doc('draft'),sessions:db.doc('data/users/'+uid+'/profile').collection('sessions')};
+  return {
+    mode:'db',
+    load:function(){
+      return Promise.all([refs.program.get(),refs.draft.get()]).then(function(r){
+        return {program:r[0].exists?clone(r[0].data()):null, drafts:r[1].exists?clone(r[1].data().drafts||{}):{}};
+      });
+    },
+    saveProgram:function(p){return refs.program.set({days:p.days})},
+    saveDrafts:function(d){return refs.draft.set({drafts:d})},
+    addSession:function(s){return refs.sessions.doc().set(s)},
+    delSession:function(id){return refs.sessions.doc(id).delete()},
+    watch:function(cb,err){
+      return refs.sessions.orderBy('ts','desc').limit(1000).onSnapshot(function(snap){
+        cb(snap.docs.map(function(d){return Object.assign({},d.data(),{id:d.id})}));
+      },err);
+    }
+  };
+}
+var backend=null;
+
+/* ---------- drafts (per training day, kept until the session is saved) ---------- */
+function draftFor(dayId,create){
+  var d=state.drafts[dayId];
+  if(!d){if(!create)return null;d=state.drafts[dayId]={t:Date.now(),entries:{},pre:blankPre(),ov:{}}}
+  if(!d.entries)d.entries={};
+  if(!d.pre)d.pre=blankPre();
+  if(!d.ov)d.ov={};
+  return d;
+}
+function entryFor(dayId,ex,create,count){
+  var d=draftFor(dayId,create);if(!d)return null;
+  var e=d.entries[ex.id];
+  if(!e){if(!create)return null;e=d.entries[ex.id]={sets:[],note:''}}
+  while(e.sets.length<(count||0))e.sets.push({w:'',r:'',done:false});
+  return e;
+}
+function setHasData(s){return String(s.w==null?'':s.w)!==''||String(s.r==null?'':s.r)!==''||!!s.done}
+function preHas(p){return !!(p&&(p.work||p.fatigue||p.sleep||p.soreness||p.pain||p.energy))}
+function cleanDrafts(){
+  var out={};
+  Object.keys(state.drafts).forEach(function(dayId){
+    var d=state.drafts[dayId],entries={};
+    Object.keys(d.entries||{}).forEach(function(id){
+      var e=d.entries[id];
+      var sets=(e.sets||[]).map(function(s){return {w:String(s.w==null?'':s.w),r:String(s.r==null?'':s.r),done:!!s.done}});
+      var has=sets.some(setHasData)||String(e.note||'').trim()!=='';
+      if(has)entries[id]={sets:sets,note:e.note||''};
+    });
+    var pre=Object.assign(blankPre(),d.pre||{});
+    var ov={};Object.keys(d.ov||{}).forEach(function(k){if(isFinite(d.ov[k]))ov[k]=d.ov[k]});
+    if(Object.keys(entries).length||preHas(pre)||Object.keys(ov).length)out[dayId]={t:d.t||Date.now(),entries:entries,pre:pre,ov:ov};
+  });
+  return out;
+}
+/* The plan for the current day: original vs adjusted sets per exercise. */
+function dayPlan(day){
+  var d=draftFor(day.id,false),work=d&&d.pre&&d.pre.work||null,ov=d&&d.ov||{};
+  var adj=adjustSets(day,work),eff={},shown={},orig=0,tot=0;
+  day.exercises.forEach(function(ex){
+    var n=ov[ex.id]!=null?ov[ex.id]:adj[ex.id];
+    var e=d&&d.entries[ex.id],last=-1;
+    if(e)e.sets.forEach(function(s,i){if(setHasData(s))last=i});
+    eff[ex.id]=n;shown[ex.id]=Math.max(n,last+1);orig+=ex.sets;tot+=n;
+  });
+  return {eff:eff,shown:shown,orig:orig,tot:tot,work:work};
+}
+var chain={drafts:Promise.resolve(),program:Promise.resolve()}, timers={}, lastFail=0;
+function saveFailed(){
+  var now=Date.now();if(now-lastFail<4000)return;lastFail=now;
+  toast('تعذر الحفظ. تحقق من الاتصال أو من صلاحيات الكتابة.');
+}
+function persist(kind){
+  clearTimeout(timers[kind]);timers[kind]=null;
+  if(!backend)return;
+  chain[kind]=chain[kind].then(function(){
+    return kind==='drafts'?backend.saveDrafts(cleanDrafts()):backend.saveProgram(state.program);
+  }).catch(saveFailed);
+}
+function queue(kind){clearTimeout(timers[kind]);timers[kind]=setTimeout(function(){persist(kind)},kind==='drafts'?700:600)}
+document.addEventListener('visibilitychange',function(){
+  if(document.visibilityState==='hidden'){['drafts','program'].forEach(function(k){if(timers[k])persist(k)})}
+});
+
+/* ---------- stats ---------- */
+function exStats(ex){
+  var r={sets:0,reps:0,vol:0,secs:0,top:0,e1rm:0};
+  (ex.sets||[]).forEach(function(s){
+    if(!s.done)return;
+    var w=num(s.w)||0,n=num(s.r)||0;
+    r.sets++;
+    if(ex.unit==='sec'){r.secs+=n;r.top=Math.max(r.top,n)}
+    else{r.reps+=n;r.vol+=w*n;r.top=Math.max(r.top,w);if(n>0)r.e1rm=Math.max(r.e1rm,w*(1+n/30))}
+  });
+  return r;
+}
+function metricOf(ex,st){return ex.unit==='sec'?st.secs:st.vol}
+function sessionStats(exs){
+  var t={sets:0,reps:0,vol:0};
+  (exs||[]).forEach(function(e){var s=exStats(e);t.sets+=s.sets;t.reps+=s.reps;t.vol+=s.vol});
+  return t;
+}
+function lastFor(name){
+  var k=nk(name);
+  for(var i=0;i<state.sessions.length;i++){
+    var s=state.sessions[i];if(s.rest)continue;
+    var e=(s.exercises||[]).find(function(x){return nk(x.name)===k&&exStats(x).sets>0});
+    if(e)return {s:s,ex:e};
+  }
+  return null;
+}
+function setsLine(ex){
+  var parts=(ex.sets||[]).filter(function(s){return s.done}).map(function(s){
+    return ex.unit==='sec'?(num(s.r)||0)+'ث':fw(num(s.w)||0)+'×'+(num(s.r)||0);
+  });
+  return parts.join(' · ');
+}
+function reachedTop(ex,sets){
+  if(ex.unit==='sec')return null;
+  var need=ex.sets;
+  var ok=(sets||[]).filter(function(s){return s.done&&(num(s.r)||0)>=ex.repMax&&(num(s.w)||0)>0});
+  if(ok.length<need)return null;
+  return Math.max.apply(null,ok.map(function(s){return num(s.w)||0}));
+}
+function validSet(ex,s){
+  if(!(num(s.r)>0))return false;
+  return ex.unit==='sec'||num(s.w)!==null;
+}
+function preSummary(pre){
+  if(!pre)return '';
+  var p=[];
+  if(pre.fatigue)p.push('تعب '+pre.fatigue+'/5');
+  if(pre.sleep)p.push('نوم '+pre.sleep+'/5');
+  if(pre.energy)p.push('طاقة '+pre.energy+'/5');
+  if(pre.soreness)p.push('ألم عضلي: '+SORE_L[pre.soreness]);
+  if(pre.pain)p.push('ألم غير طبيعي');
+  return p.join(' · ');
+}
+
+/* ---------- toast / notice ---------- */
+var toastT;
+function toast(msg){
+  var t=$('#toast');t.textContent=msg;t.classList.add('show');
+  clearTimeout(toastT);toastT=setTimeout(function(){t.classList.remove('show')},2600);
+}
+function renderNotice(){
+  var n=$('#notice'),msg='';
+  if(state.mode==='local'&&!window.AndroidBridge)msg='الحفظ السحابي غير متاح في هذا العرض، لذلك تُحفظ بياناتك على هذا المتصفح فقط.';
+  if(!state.lsOk)msg='تعذر الحفظ على هذا المتصفح. لن تبقى البيانات بعد إغلاق الصفحة.';
+  n.hidden=!msg;n.textContent=msg;
+}
+
+/* ---------- pre-session panel (work effort + recovery) ---------- */
+function optBtns(k,vals,labels,cur,extra){
+  return vals.map(function(v,i){
+    var on=cur===v;
+    return '<button class="opt'+(on?' on':'')+(extra?' '+extra:'')+'" data-act="pre" data-k="'+k+'" data-v="'+v+'" aria-pressed="'+on+'">'+labels[i]+'</button>';
+  }).join('');
+}
+function renderPre(){
+  var el=$('#pre');if(!el)return;
+  var day=curDay(),d=draftFor(day.id,false),pre=Object.assign(blankPre(),d&&d.pre||{}),plan=dayPlan(day);
+  var lv=['normal','hard','extreme'].map(function(k){
+    var on=pre.work===k;
+    return '<button class="lvl'+(on?' on':'')+'" data-act="pre" data-k="work" data-v="'+k+'" data-l="'+k+'" aria-pressed="'+on+'"><b>'+LV[k].n+'</b><small>'+LV[k].d+'</small></button>';
+  }).join('');
+  var info;
+  if(pre.work){
+    info='<div class="linfo"><div class="tot">المجموعات: '+(plan.tot===plan.orig?plan.orig+' (البرنامج كاملاً)':plan.orig+' ← '+plan.tot+' (الأصلي ← بعد التعديل)')+'</div>'
+      +'<ul>'+LV[pre.work].r.map(function(t){return '<li>'+esc(t)+'</li>'}).join('')+(pre.work!=='normal'?'<li>التعديل على عدد المجموعات فقط، أما التكرارات والأوزان فلا تتغير.</li>':'')+'</ul>'
+      +(pre.work==='extreme'?'<div class="btns"><button class="btn2" data-act="restday">تحويل هذه الحصة إلى يوم راحة</button></div>':'')+'</div>';
+  }else info='<p class="recfoot">اختر مستوى المجهود وسيُعدَّل عدد المجموعات تلقائياً لهذه الحصة فقط. برنامجك الأساسي لا يتغير.</p>';
+  var answered=['fatigue','sleep','energy','soreness'].filter(function(k){return pre[k]}).length+(pre.pain?1:0);
+  var rec='<button class="togglebtn" data-act="recopen" aria-expanded="'+state.recOpen+'"><span style="color:var(--ink);font-size:14px">سجل التعافي (اختياري)'+(answered?' · '+answered+' مسجّل':'')+'</span><span>'+(state.recOpen?'إخفاء':'إظهار')+'</span></button>';
+  if(state.recOpen){
+    rec+='<div class="pl">التعب قبل التمرين</div><div class="s5">'+optBtns('fatigue',[1,2,3,4,5],['1','2','3','4','5'],pre.fatigue)+'</div><div class="scl"><span>منخفض</span><span>مرتفع</span></div>'
+      +'<div class="pl">جودة النوم</div><div class="s5">'+optBtns('sleep',[1,2,3,4,5],['1','2','3','4','5'],pre.sleep)+'</div><div class="scl"><span>سيئة</span><span>ممتازة</span></div>'
+      +'<div class="pl">مستوى الطاقة</div><div class="s5">'+optBtns('energy',[1,2,3,4,5],['1','2','3','4','5'],pre.energy)+'</div><div class="scl"><span>منخفضة</span><span>عالية</span></div>'
+      +'<div class="pl">ألم عضلي أو إجهاد</div><div class="s4">'+optBtns('soreness',SORE,SORE.map(function(k){return SORE_L[k]}),pre.soreness)+'</div>'
+      +'<div style="height:6px"></div><div class="s4" style="grid-template-columns:1fr"><button class="opt warnon'+(pre.pain?' on':'')+'" data-act="pre" data-k="pain" data-v="1" aria-pressed="'+!!pre.pain+'">ألم غير طبيعي (حاد أو في مفصل)</button></div>';
+  }
+  var r=recommend(pre),reco='';
+  if(r){
+    var txt=r.pain?'ذكرتَ ألماً غير طبيعي. الأفضل ألا تدرّب المنطقة المؤلمة اليوم، والراحة أو حركة خفيفة بلا ألم أنسب. إن استمر الألم أو زاد فاستشر مختصاً.':RECO_TXT[r.level];
+    var btns='';
+    if(r.level==='rest'){
+      btns='<button class="btn2" data-act="restday">تسجيل يوم راحة</button>'+(pre.work!=='extreme'&&!r.pain?'<button class="btn2" data-act="applyreco" data-v="extreme">أريد التدريب بخفة</button>':'');
+    }else if(pre.work!==r.level){
+      btns='<button class="btn2" data-act="applyreco" data-v="'+r.level+'">اعتماد مستوى «'+LV[r.level].n+'»</button>';
+    }
+    reco='<div class="reco"><b>توصية حجم التدريب:</b> '+esc(txt)+(btns?'<div class="btns">'+btns+'</div>':'')+'<div class="recfoot">هذه توصية فقط وليست نصيحة طبية. القرار لك، ولا شيء يُفرض عليك.</div></div>';
+  }
+  el.innerHTML='<h3>قبل أن تبدأ</h3><div class="pl" style="margin-top:6px">مجهود العمل اليوم</div><div class="lvls" role="group" aria-label="مستوى مجهود العمل">'+lv+'</div>'+info+rec+reco;
+}
+
+/* ---------- exercise guides (SVG poses drawn from joint coordinates) ---------- */
+function L(a,b,c){return '<line class="'+(c||'bd')+'" x1="'+a[0]+'" y1="'+a[1]+'" x2="'+b[0]+'" y2="'+b[1]+'"/>'}
+function mix(base,o){var r={},k;for(k in base)r[k]=base[k];for(k in o)r[k]=o[k];return r}
+function figure(j,cls){
+  var o='<g class="fg'+(cls?' '+cls:'')+'">'+L(j.s,j.p)+L(j.p,j.k)+L(j.k,j.f);
+  if(j.e)o+=L(j.s,j.e)+L(j.e,j.w);
+  o+=L(j.f,j.t||[j.f[0]+9,j.f[1]])+L(j.s,j.h)+'<circle class="hd" cx="'+j.h[0]+'" cy="'+j.h[1]+'" r="6.5"/></g>';
+  return o;
+}
+function DB(a,v){return v?'<rect class="eqf" x="'+(a[0]-2.5)+'" y="'+(a[1]-6)+'" width="5" height="12" rx="2"/>':'<rect class="eqf" x="'+(a[0]-6)+'" y="'+(a[1]-2.5)+'" width="12" height="5" rx="2"/>'}
+function DBR(a,e){var ang=Math.atan2(a[0]-e[0],-(a[1]-e[1]))*180/Math.PI;return '<rect class="eqf" x="'+(a[0]-2.5)+'" y="'+(a[1]-7)+'" width="5" height="14" rx="2" transform="rotate('+ang.toFixed(1)+' '+a[0]+' '+a[1]+')"/>'}
+function PL(a){return '<circle class="eqf" cx="'+a[0]+'" cy="'+a[1]+'" r="5"/>'}
+function BAR(a){return '<circle class="eqf" cx="'+a[0]+'" cy="'+a[1]+'" r="3.5"/>'}
+function PUL(a){return '<circle class="eq" cx="'+a[0]+'" cy="'+a[1]+'" r="4"/>'}
+function CB(a,b){return L(a,b,'cbl')}
+function PD(a,b){return L(a,b,'eqt')}
+function EQ(a,b){return L(a,b,'eq')}
+function LG(a,b){return L(a,b,'eqs')}
+function padK(k,f){
+  var x=k[0]+(f[0]-k[0])*0.82,y=k[1]+(f[1]-k[1])*0.82,dx=f[0]-k[0],dy=f[1]-k[1],l=Math.sqrt(dx*dx+dy*dy)||1,nx=-dy/l*8,ny=dx/l*8;
+  return PD([x-nx,y-ny],[x+nx,y+ny]);
+}
+function front(th,ghost){
+  var o='<g class="fg'+(ghost?' ghost':'')+'">'+L([60,22],[60,52])+L([47,25],[73,25])+L([54,52],[52,106])+L([66,52],[68,106])+L([52,106],[44,106])+L([68,106],[76,106])+'<circle class="hd" cx="60" cy="12" r="6.5"/>',dbs='';
+  [-1,1].forEach(function(d){
+    var s=[60+d*13,25],a=th*Math.PI/180,b=Math.max(th-14,0)*Math.PI/180;
+    var e=[s[0]+d*17*Math.sin(a),s[1]+17*Math.cos(a)],w=[e[0]+d*17*Math.sin(b),e[1]+17*Math.cos(b)];
+    o+=L(s,e)+L(e,w);dbs+=DB(w);
+  });
+  return o+'</g>'+(ghost?'':dbs);
+}
+function panel(pose,ghost,label,alt){
+  var body;
+  if(pose.raw)body=(ghost&&ghost.graw?ghost.graw:'')+pose.raw;
+  else body=(ghost&&ghost.j?figure(ghost.j,'ghost'):'')+(pose.u||'')+figure(pose.j,pose.bad?'bad':'')+(pose.o||'');
+  return '<figure class="gp"><svg viewBox="0 0 120 120" role="img" aria-label="'+esc(alt)+'"><line class="fl" x1="6" y1="109" x2="114" y2="109"/>'+body+'</svg><figcaption>'+esc(label)+'</figcaption></figure>';
+}
+var STAND={h:[60,11],s:[60,22],p:[60,48],k:[60,77],f:[60,106]};
+var SEAT={h:[46,38],s:[46,50],p:[46,76],k:[76,74],f:[76,103]};
+var CHEST_U=PD([37,34],[37,80])+PD([37,83],[62,83])+LG([28,26],[28,109]);
+var LEGM={h:[40,34],s:[40,46],p:[40,72],k:[70,70],e:[50,60],w:[60,72]};
+var LEGM_U=PD([31,32],[31,76])+PD([31,79],[58,79]);
+var RLEG={h:[17,59],s:[22,68],p:[34,90],e:[34,74],w:[42,84]};
+var RLEG_U=PD([16,72],[30,96])+PD([30,96],[46,96]);
+function curlPose(wp,hammer){
+  var j=mix(STAND,{e:[62,39],w:wp});
+  return {j:j,o:hammer?DBR(wp,[62,39]):PL(wp)};
+}
+var G={};
+G['incline dumbbell press']={
+  a:{j:{h:[23,65],s:[30,73],p:[48,92],k:[72,82],f:[80,106],e:[38,88],w:[44,70]},u:PD([24,78],[42,98])+PD([42,99],[62,99])+LG([33,92],[33,109])+LG([55,99],[55,109]),o:PL([44,70])},
+  b:{j:{h:[23,65],s:[30,73],p:[48,92],k:[72,82],f:[80,106],e:[42,60],w:[54,50]},u:PD([24,78],[42,98])+PD([42,99],[62,99])+LG([33,92],[33,109])+LG([55,99],[55,109]),o:PL([54,50])},
+  m:'أعلى الصدر، مقدمة الكتف، الترايسبس',
+  s:['اضبط المقعد على ميلان 30–45° وثبّت لوحي الكتف على المسند.','أنزل الدمبلز ببطء حتى يصبح الكوعان بزاوية قريبة من 90° عند مستوى أعلى الصدر.','ادفع للأعلى حتى تمتد الذراعان دون قفل الكوعين بقوة، ثم عد بتحكم.'],
+  t:'ابقِ الكوعين بزاوية 45–60° عن الجسم، ولا ترفع الورك عن المقعد.'};
+G['chest press machine']={
+  a:{j:mix(SEAT,{e:[33,62],w:[52,58]}),u:CHEST_U,o:EQ([52,50],[52,66])},
+  b:{j:mix(SEAT,{e:[62,56],w:[80,56]}),u:CHEST_U,o:EQ([80,48],[80,64])},
+  m:'الصدر، مقدمة الكتف، الترايسبس',
+  s:['اضبط المقعد ليكون المقبضان عند منتصف الصدر، وثبّت الظهر على المسند.','اسحب لوحي الكتف للخلف قليلاً قبل أن تبدأ.','ادفع للأمام حتى تمتد الذراعان تقريباً، ثم عد ببطء حتى تشعر بتمدد خفيف في الصدر.','الحركة نفسها عند أدائها بالدمبلز على مقعد مسطح.'],
+  t:'لا ترفع الكتفين نحو الأذنين، ولا تقفل الكوعين بقوة في نهاية الدفع.'};
+G['lateral raises']={
+  a:{raw:front(10)},
+  b:{raw:front(88),graw:front(10,true)},
+  m:'الجزء الجانبي من الكتف',
+  s:['قف بثبات والدمبلز بجانبك والكوعان مثنيان قليلاً.','ارفع الذراعين جانباً حتى مستوى الكتفين تقريباً.','توقف لحظة، ثم أنزل ببطء دون ترك الوزن يسقط.'],
+  t:'استخدم وزناً خفيفاً، وتجنّب التأرجح بالجسم. ليكن الكوع أعلى قليلاً من اليد.'};
+G['shoulder press']={
+  a:{j:mix(SEAT,{e:[60,58],w:[60,40]}),u:CHEST_U,o:PL([60,40])},
+  b:{j:mix(SEAT,{e:[50,34],w:[52,16]}),u:CHEST_U,o:PL([52,16])},
+  m:'الأكتاف (المقدمة والجانبية)، الترايسبس',
+  s:['اجلس بظهر ثابت على المسند وابدأ بالدمبلز عند مستوى الكتفين.','ادفع للأعلى حتى تمتد الذراعان فوق الرأس دون قفل الكوعين بقوة.','أنزل ببطء حتى مستوى الأذنين تقريباً.'],
+  t:'لا تقوّس أسفل الظهر، وشدّ البطن أثناء الدفع.'};
+G['triceps pushdown']={
+  a:{j:{h:[52,11],s:[52,22],p:[52,48],k:[53,77],f:[53,106],e:[54,39],w:[70,38]},u:EQ([70,5],[104,5])+LG([104,5],[104,109])+PUL([74,9])+CB([74,13],[70,38]),o:EQ([66,38],[74,38])},
+  b:{j:{h:[52,11],s:[52,22],p:[52,48],k:[53,77],f:[53,106],e:[54,39],w:[56,56]},u:EQ([70,5],[104,5])+LG([104,5],[104,109])+PUL([74,9])+CB([74,13],[56,56]),o:EQ([52,56],[60,56])},
+  m:'الترايسبس (الجزء الخلفي من الذراع)',
+  s:['قف قرب الجهاز وثبّت الكوعين على جانبي الجسم.','ادفع المقبض للأسفل حتى تمتد الذراعان بالكامل.','عد ببطء حتى تصبح الزاوية عند الكوع نحو 90°.'],
+  t:'يتحرك الساعد وحده، فلا ترفع الكوعين ولا تتمايل بالجسم.'};
+G['lat pulldown']={
+  a:{j:{h:[51,44],s:[49,54],p:[44,80],k:[72,76],f:[74,105],e:[58,38],w:[66,22]},u:PD([30,87],[54,87])+PD([56,70],[84,66])+EQ([90,4],[104,4])+LG([104,4],[104,109])+PUL([90,5])+CB([66,22],[90,9]),o:BAR([66,22])},
+  b:{j:{h:[51,44],s:[49,54],p:[44,80],k:[72,76],f:[74,105],e:[46,68],w:[60,56]},u:PD([30,87],[54,87])+PD([56,70],[84,66])+EQ([90,4],[104,4])+LG([104,4],[104,109])+PUL([90,5])+CB([60,56],[90,9]),o:BAR([60,56])},
+  m:'عضلة الظهر العريضة (اللاتس)، البايسبس، خلف الكتف',
+  s:['ثبّت الفخذين تحت الوسادة وأمسك البار بقبضة أعرض من الكتفين قليلاً.','ابدأ بخفض لوحي الكتف، ثم اسحب البار نحو أعلى الصدر مع إمالة الجذع قليلاً للخلف.','عد ببطء حتى تمتد الذراعان دون أن ترفعك الكتفان.'],
+  t:'لا تسحب البار خلف الرقبة، ولا تتأرجح بالجذع لتحريك الوزن.'};
+G['seated cable row']={
+  a:{j:{h:[36,49],s:[36,60],p:[36,86],k:[64,80],f:[90,86],e:[53,62],w:[70,64]},u:PD([22,91],[48,91])+LG([26,91],[26,109])+LG([44,91],[44,109])+LG([100,70],[100,100])+PUL([112,90])+CB([70,64],[108,90]),o:EQ([70,59],[70,69])},
+  b:{j:{h:[36,49],s:[36,60],p:[36,86],k:[64,80],f:[90,86],e:[24,72],w:[41,68]},u:PD([22,91],[48,91])+LG([26,91],[26,109])+LG([44,91],[44,109])+LG([100,70],[100,100])+PUL([112,90])+CB([41,68],[108,90]),o:EQ([41,63],[41,73])},
+  m:'منتصف الظهر، اللاتس، خلف الكتف، البايسبس',
+  s:['اجلس بظهر مستقيم وقدمين على المسند وركبتين مثنيتين قليلاً.','اسحب المقبض نحو أسفل الصدر مع تقريب لوحي الكتف من بعضهما.','أعد الذراعين للأمام ببطء مع بقاء الجذع ثابتاً.'],
+  t:'لا تميل بالجذع للخلف لتسحب الوزن، وأبقِ الكتفين بعيدين عن الأذنين.'};
+G['chest supported row']={
+  a:{j:{h:[31,54],s:[38,62],p:[55,83],k:[82,92],f:[100,106],t:[108,106],e:[38,80],w:[38,98]},u:PD([30,66],[52,92])+LG([34,76],[34,109])+LG([50,92],[50,109]),o:PL([38,98])},
+  b:{j:{h:[31,54],s:[38,62],p:[55,83],k:[82,92],f:[100,106],t:[108,106],e:[54,60],w:[50,76]},u:PD([30,66],[52,92])+LG([34,76],[34,109])+LG([50,92],[50,109]),o:PL([50,76])},
+  m:'منتصف الظهر، خلف الكتف، اللاتس، البايسبس',
+  s:['استند بصدرك على المقعد المائل ودع الدمبلز يتدلى بذراعين ممدودتين.','اسحب الكوعين للخلف والأعلى وقرّب لوحي الكتف.','أنزل ببطء حتى تمتد الذراعان دون أن ترفع صدرك عن المقعد.'],
+  t:'الصدر ملتصق بالمقعد طوال الوقت، وهذا يحمي أسفل الظهر ويركّز الجهد على عضلات الظهر.'};
+G['face pull']={
+  a:{j:{h:[48,11],s:[48,22],p:[48,48],k:[49,77],f:[49,106],e:[65,22],w:[82,22]},u:LG([104,10],[104,109])+CB([82,22],[102,22]),o:BAR([82,22])},
+  b:{j:{h:[48,11],s:[48,22],p:[48,48],k:[49,77],f:[49,106],e:[63,26],w:[57,14]},u:LG([104,10],[104,109])+CB([57,14],[102,22]),o:BAR([57,14])},
+  m:'الكتف الخلفي، أعلى الظهر، عضلات الكفة المدورة',
+  s:['اضبط البكرة عند مستوى الوجه تقريباً وأمسك الحبل بكفين متقابلين.','اسحب الحبل نحو الوجه مع فتح الكوعين للجانبين وإبقائهما مرتفعين.','توقف لحظة، ثم عد ببطء.'],
+  t:'استخدم وزناً خفيفاً، فالهدف هو الحركة المضبوطة وليس الثقل.'};
+G['dumbbell biceps curl']={
+  a:curlPose([63,56],false),
+  b:curlPose([72,27],false),
+  m:'البايسبس (العضلة ذات الرأسين)',
+  s:['قف بثبات وثبّت الكوعين بجانب الجسم والكفان للأمام.','اثنِ الكوعين وارفع الدمبلز نحو الكتف دون تحريك العضد.','أنزل ببطء حتى تمتد الذراعان.'],
+  t:'لا تتأرجح بالظهر لرفع الوزن؛ إن احتجت ذلك فخفّف الوزن.'};
+G['hammer curl']={
+  a:curlPose([63,56],true),
+  b:curlPose([72,27],true),
+  m:'البايسبس، العضلة العضدية، عضلات الساعد',
+  s:['قف بثبات وأمسك الدمبلز بكفين متقابلين (قبضة محايدة) كمطرقة.','ثبّت الكوعين بجانب الجسم وارفع الدمبلز نحو الكتف.','أنزل ببطء مع إبقاء الرسغين مستقيمين.'],
+  t:'حافظ على الكوعين ثابتين، ولا ترفع الكتفين.'};
+G['leg press']={
+  a:{j:mix(RLEG,{k:[52,66],f:[74,84],t:[79,76]}),u:RLEG_U+PD([84,62],[82,96]),o:''},
+  b:{j:mix(RLEG,{k:[59,74],f:[85,58],t:[90,50]}),u:RLEG_U+PD([96,38],[92,72]),o:''},
+  m:'الفخذ الأمامي (كوادريسبس)، الألوية، الفخذ الخلفي',
+  s:['اجلس بظهر ملتصق بالمسند وضع القدمين بعرض الكتفين في منتصف المنصة.','أنزل المنصة حتى تصبح الركبتان بزاوية نحو 90° دون أن يرتفع الحوض عن المقعد.','ادفع بكامل القدم دون قفل الركبتين بالكامل.'],
+  t:'اتجاه الركبتين مع أصابع القدمين، ولا تدعهما تنثنيان للداخل.'};
+G['romanian deadlift']={
+  a:{j:mix(STAND,{e:[61,38],w:[62,55]}),o:PL([62,55])},
+  b:{j:{h:[78,35],s:[68,39],p:[44,50],k:[52,78],f:[50,106],e:[66,56],w:[62,73]},o:PL([62,73])},
+  m:'الفخذ الخلفي، الألوية، أسفل الظهر (تثبيت)',
+  s:['قف والبار أمام الفخذين وثبّت الركبتين مثنيتين قليلاً.','ادفع الورك للخلف مع بقاء الظهر مستقيماً، وأنزل البار ملاصقاً للساقين.','انزل حتى تشعر بشد في الفخذ الخلفي، ثم ادفع الورك للأمام لتعود واقفاً.'],
+  t:'لا يتدور الظهر أبداً. انزل بقدر مرونتك فقط، وليس إلى الأرض.'};
+G['seated leg curl']={
+  a:{j:mix(LEGM,{f:[98,74],t:[100,66]}),u:LEGM_U,o:padK([70,70],[98,74])},
+  b:{j:mix(LEGM,{f:[66,98],t:[75,98]}),u:LEGM_U,o:padK([70,70],[66,98])},
+  m:'الفخذ الخلفي (الهامسترنغ)',
+  s:['اضبط الوسادة فوق الكاحلين ومحور الجهاز بمحاذاة الركبة.','اثنِ الركبتين وسحب الوسادة للأسفل نحو الخلف.','عد ببطء حتى تمتد الساقان.'],
+  t:'أبقِ الورك ملتصقاً بالمقعد، ولا تستخدم الزخم.'};
+G['leg extension']={
+  a:{j:mix(LEGM,{f:[72,98],t:[80,98]}),u:LEGM_U,o:padK([70,70],[72,98])},
+  b:{j:mix(LEGM,{f:[98,64],t:[100,56]}),u:LEGM_U,o:padK([70,70],[98,64])},
+  m:'الفخذ الأمامي (كوادريسبس)',
+  s:['اضبط المسند ومحور الجهاز بمحاذاة الركبة، والوسادة فوق الكاحلين.','افرد الركبتين حتى تمتد الساقان تقريباً.','أنزل ببطء دون أن ترتطم الأثقال.'],
+  t:'لا تقفل الركبتين بعنف، واجعل الصعود والنزول بتحكم.'};
+G['calf raises']={
+  a:{j:{h:[56,16],s:[56,26],p:[56,50],k:[56,74],f:[56,98],t:[52,106],e:[58,44],w:[58,61]},u:'<rect class="step" x="62" y="102" width="28" height="7" rx="2"/>',o:L([52,106],[69,102])},
+  b:{j:{h:[58,11],s:[58,21],p:[58,45],k:[58,69],f:[58,93],t:[54,99],e:[60,39],w:[60,56]},u:'<rect class="step" x="62" y="102" width="28" height="7" rx="2"/>',o:L([54,99],[69,102])},
+  m:'عضلة السمانة',
+  s:['قف بمقدمة القدمين على حافة منصة بحيث يكون الكعبان خارجها.','ارتفع على أطراف الأصابع بأعلى ما تستطيع وتوقف لحظة.','أنزل ببطء حتى يصبح الكعبان أسفل المنصة لتمدد كامل.'],
+  t:'ابقِ الركبتين شبه ممدودتين، وتجنّب الارتداد السريع.'};
+G['plank']={
+  a:{j:{h:[105,88],s:[94,90],p:[68,95],k:[40,100],f:[12,106],t:[10,108],e:[94,106],w:[112,106]}},
+  b:{j:{h:[105,88],s:[94,90],p:[66,101],k:[40,104],f:[12,106],t:[10,108],e:[94,106],w:[112,106]},bad:true},
+  lab:['وضع صحيح','خطأ: هبوط الورك'],ng:true,
+  m:'عضلات البطن، الجذع العميق، الأكتاف، الألوية',
+  s:['ضع الساعدين على الأرض والكوعان تحت الكتفين مباشرة.','كوّن خطاً مستقيماً من الرأس إلى الكعبين، وشدّ البطن والألوية.','اثبت المدة المحددة مع التنفس بشكل طبيعي.'],
+  t:'إذا هبط الورك أو ارتفع فتوقف أو اجعل المدة أقصر، فالجودة أهم من الثواني.'};
+G['goblet squat']={
+  a:{j:mix(STAND,{e:[63,44],w:[69,31]}),o:DB([69,31],true)},
+  b:{j:{h:[53,45],s:[50,56],p:[42,80],k:[70,76],f:[62,104],e:[60,72],w:[64,58]},o:DB([64,58],true)},
+  m:'الفخذ الأمامي، الألوية، عضلات الجذع',
+  s:['أمسك الدمبل عمودياً عند الصدر وباعد القدمين أكثر من عرض الكتفين قليلاً.','انزل بثني الورك والركبتين معاً مع إبقاء الصدر مرفوعاً.','انزل إلى عمق مريح، ثم ادفع بالقدمين للعودة.'],
+  t:'اتجاه الركبتين مع أصابع القدمين، وأبقِ الكعبين على الأرض.'};
+var G_ALIAS={'chest press':'chest press machine','seated row':'seated cable row'};
+function guideKey(name){var k=nk(name);k=G_ALIAS[k]||k;return G[k]?k:null}
+function guideHtml(key){
+  var g=G[key];if(!g)return '';
+  var lab=g.lab||['البداية','النهاية'],nm=key.replace(/\b\w/g,function(c){return c.toUpperCase()});
+  return '<div class="guide"><div class="gimgs">'
+    +panel(g.a,null,lab[0],nm+' - '+lab[0])
+    +panel(g.b,g.ng?null:g.a,lab[1],nm+' - '+lab[1])
+    +'</div><p class="gmus"><b>العضلات المستهدفة:</b> '+esc(g.m)+'</p>'
+    +'<ol class="gsteps">'+g.s.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ol>'
+    +'<p class="gtip"><b>انتبه:</b> '+esc(g.t)+'</p>'
+    +'<p class="recfoot">الرسم مبسّط للتوضيح، والخط الباهت يوضح موضع البداية. اضبط الجهاز حسب جسمك وتعلّم الحركة بوزن خفيف أولاً.</p></div>';
+}
+
+/* ---------- workout view ---------- */
+var CHECK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+function cardHtml(day,ex,n){
+  var e=entryFor(day.id,ex,true,n);
+  var gk=guideKey(ex.name),gopen=!!(gk&&state.gopen[gk]);
+  var rows=e.sets.slice(0,n).map(function(s,i){
+    return '<div class="set" data-i="'+i+'"><span class="sn">'+(i+1)+'</span>'
+      +'<input class="w" inputmode="decimal" placeholder="'+(ex.unit==='sec'?'—':'كغ')+'" value="'+esc(s.w)+'" aria-label="الوزن'+(ex.unit==='sec'?'':' بالكيلوغرام')+'، المجموعة '+(i+1)+'">'
+      +'<input class="r" inputmode="numeric" placeholder="'+(ex.unit==='sec'?'ثانية':esc(ex.repMin))+'" value="'+esc(s.r)+'" aria-label="'+(ex.unit==='sec'?'المدة بالثواني':'التكرارات')+'، المجموعة '+(i+1)+'">'
+      +'<button class="done'+(s.done?' on':'')+'" data-act="done" aria-pressed="'+(!!s.done)+'" aria-label="إتمام المجموعة '+(i+1)+'">'+CHECK+'</button></div>';
+  }).join('');
+  return '<article class="ex" data-ex="'+esc(ex.id)+'"'+(gk?' data-gk="'+esc(gk)+'"':'')+'>'
+    +'<div class="ex-h"><h3>'+esc(ex.name)+'</h3><div class="tgtbox"><span class="tgt">'+n+' × '+rng(ex)+(ex.unit==='sec'?' ث':'')+'</span>'+(n!==ex.sets?'<span class="orig">الأصل: '+ex.sets+' مجموعات</span>':'')+'</div></div>'
+    +'<div class="last"></div>'
+    +(gk?'<button class="linkbtn gbtn" data-act="guide" aria-expanded="'+gopen+'">'+(gopen?'إخفاء الشرح':'شرح التمرين')+'</button><div class="gwrap">'+(gopen?guideHtml(gk):'')+'</div>':'')
+    +'<div class="sh"><span>#</span><span>'+(ex.unit==='sec'?'الوزن (اختياري)':'الوزن (كغ)')+'</span><span>'+(ex.unit==='sec'?'المدة (ث)':'التكرارات')+'</span><span>تم</span></div>'
+    +rows
+    +'<div class="setbtns"><button class="linkbtn" data-act="addset">+ مجموعة إضافية</button>'
+    +(n>1?'<button class="linkbtn" data-act="rmset">حذف الأخيرة</button>':'')+'</div>'
+    +'<div class="cmp"></div><div class="sug" hidden></div>'
+    +'<textarea class="note" rows="2" placeholder="ملاحظات على التمرين (إحساس، تقنية، ضبط الجهاز)">'+esc(e.note)+'</textarea>'
+    +'</article>';
+}
+function renderWorkout(){
+  var day=curDay(),v=$('#view'),plan=dayPlan(day);
+  var chips=state.program.days.map(function(d,i){
+    return '<button class="day'+(d.id===day.id?' on':'')+'" data-act="day" data-day="'+esc(d.id)+'" aria-pressed="'+(d.id===day.id)+'"><b>'+(i+1)+'</b><span>'+esc(shortName(d))+'</span></button>';
+  }).join('');
+  var vis=[],off=[];
+  day.exercises.forEach(function(ex){(plan.shown[ex.id]>0?vis:off).push(ex)});
+  var cards=vis.map(function(ex){return cardHtml(day,ex,plan.shown[ex.id])}).join('');
+  var offHtml=off.length?'<h3 class="grp">خارج هذه الحصة ('+off.length+')</h3>'+off.map(function(ex){
+    return '<article class="ex off" data-ex="'+esc(ex.id)+'"><div class="ex-h"><h3>'+esc(ex.name)+'</h3><div class="tgtbox"><span class="orig">الأصل: '+ex.sets+' مجموعات</span></div></div>'
+      +'<p class="offnote">أُخفي لتخفيف هذه الحصة، ولم يُحذف من برنامجك.</p>'
+      +'<button class="linkbtn" data-act="restore">إرجاعه إلى الحصة (مجموعة واحدة)</button></article>';
+  }).join(''):'';
+  v.innerHTML='<div class="days" role="group" aria-label="أيام التدريب">'+chips+'</div>'
+    +'<div class="dayhead"><h2>'+esc(day.name)+'</h2><p>التمارين: '+day.exercises.length+'</p></div>'
+    +'<section class="pre" id="pre" aria-label="قبل الحصة"></section>'
+    +'<section class="sumbar" aria-label="ملخص الحصة"><div class="sumrow">'
+    +'<div class="sumcell"><div class="n" id="s-sets">0</div><div class="l">مجموعات منجزة</div></div>'
+    +'<div class="sumcell"><div class="n" id="s-reps">0</div><div class="l">تكرارات</div></div>'
+    +'<div class="sumcell"><div class="n" id="s-vol">0</div><div class="l">الحجم (كغ)</div></div>'
+    +'</div><div class="sumcmp" id="s-cmp"></div></section>'
+    +(cards||(off.length?'':'<div class="empty">لا توجد تمارين في هذا اليوم. أضفها من تبويب البرنامج.</div>'))
+    +offHtml
+    +(day.exercises.length?'<button class="primary" id="finish" data-act="finish" disabled>حفظ الحصة في السجل</button><p class="help">تُحتسب المجموعات المعلَّمة بـ ✓ فقط في الأعداد والحجم.</p>':'');
+  renderPre();
+  updateDerived();
+}
+function updateDerived(){
+  if(state.tab!=='workout')return;
+  var day=curDay(),plan=dayPlan(day),tot={sets:0,reps:0,vol:0};
+  var allowInc=plan.work!=='hard'&&plan.work!=='extreme';
+  day.exercises.forEach(function(ex){
+    var card=$('.ex[data-ex="'+ex.id+'"]');if(!card||card.classList.contains('off'))return;
+    var e=entryFor(day.id,ex,false,0),sets=e?e.sets:[];
+    var st=exStats({unit:ex.unit,sets:sets});
+    tot.sets+=st.sets;tot.reps+=st.reps;tot.vol+=st.vol;
+    var last=lastFor(ex.name);
+    var lastEl=$('.last',card);
+    if(last){
+      lastEl.innerHTML='آخر مرة، '+esc(dfShort.format(last.s.ts))+': <span class="vals">'+esc(setsLine(last.ex))+'</span>';
+    }else lastEl.textContent='لا يوجد سجل سابق لهذا التمرين.';
+    var ref=last&&last.ex.sets.filter(function(x){return x.done});
+    $$('.set',card).forEach(function(row,i){
+      var s=sets[i]||{};row.classList.toggle('isdone',!!s.done);
+      var b=$('.done',row);b.classList.toggle('on',!!s.done);b.setAttribute('aria-pressed',!!s.done);
+      var w=$('.w',row),r=$('.r',row);
+      if(ref&&ref.length){var p=ref[Math.min(i,ref.length-1)];
+        if(!w.value)w.placeholder=ex.unit==='sec'?'—':fw(num(p.w)||0);
+        if(!r.value)r.placeholder=String(num(p.r)||'');}
+    });
+    var cmp=$('.cmp',card);
+    if(st.sets>0&&last){
+      var ls=exStats(last.ex),cur=metricOf(ex,st),prev=metricOf(ex,ls),d=cur-prev,u=ex.unit==='sec'?'ث':'كغ';
+      cmp.className='cmp '+(d>0?'up':d<0?'down':'same');
+      cmp.textContent=(ex.unit==='sec'?'إجمالي المدة ':'حجم التمرين ')+fmt(cur)+' '+u+' · '+(d===0?'مماثل لآخر مرة':sign(d)+fmt(Math.abs(d))+' '+u+' عن آخر مرة');
+    }else{cmp.className='cmp';cmp.textContent=st.sets>0?'حجم التمرين '+fmt(metricOf(ex,st))+(ex.unit==='sec'?' ث':' كغ'):''}
+    var sug=$('.sug',card),msg='';
+    if(allowInc){
+      var liveTop=reachedTop(ex,sets);
+      if(liveTop!==null)msg='حققت الحد الأعلى ('+ex.repMax+') في كل المجموعات. إن كانت التقنية سليمة، جرّب زيادة بسيطة في الحصة القادمة. القرار لك.';
+      else if(last){var lt=reachedTop(ex,last.ex.sets);
+        if(lt!==null)msg='في آخر حصة حققت الحد الأعلى ('+ex.repMax+') في كل المجموعات بوزن '+fw(lt)+' كغ. إن كانت التقنية سليمة، يمكنك تجربة زيادة بسيطة اليوم.';}
+    }
+    sug.hidden=!msg;sug.textContent=msg;
+  });
+  $('#s-sets').textContent=tot.sets+' / '+plan.tot;
+  $('#s-reps').textContent=fmt(tot.reps);
+  $('#s-vol').textContent=fmt(tot.vol);
+  var prevS=state.sessions.find(function(s){return !s.rest&&s.dayId===day.id}),c=$('#s-cmp');
+  if(!prevS){c.className='sumcmp';c.textContent='لا توجد حصة سابقة لهذا اليوم للمقارنة.'}
+  else{
+    var ps=sessionStats(prevS.exercises);
+    if(tot.sets>0){var d2=tot.vol-ps.vol;
+      c.className='sumcmp '+(d2>0?'up':d2<0?'down':'same');
+      c.textContent='مقارنة بحصة '+dfShort.format(prevS.ts)+': '+(d2===0?'الحجم مماثل':'الحجم '+sign(d2)+fmt(Math.abs(d2))+' كغ')+' · المجموعات '+tot.sets+' مقابل '+ps.sets;
+    }else{c.className='sumcmp';c.textContent='آخر حصة لهذا اليوم: '+dfShort.format(prevS.ts)+' · '+ps.sets+' مجموعة · '+fmt(ps.vol)+' كغ';}
+  }
+  var f=$('#finish');if(f)f.disabled=tot.sets===0||state.saving;
+}
+function finishSession(){
+  var day=curDay(),plan=dayPlan(day),d=draftFor(day.id,false),exs=[];
+  day.exercises.forEach(function(ex){
+    var e=entryFor(day.id,ex,false,0);if(!e)return;
+    var sets=e.sets.filter(setHasData).map(function(s){return {w:num(s.w),r:num(s.r),done:!!s.done}});
+    var note=String(e.note||'').trim();
+    if(!sets.length&&!note)return;
+    exs.push({name:ex.name,unit:ex.unit,targetSets:plan.eff[ex.id],origSets:ex.sets,repMin:ex.repMin,repMax:ex.repMax,sets:sets,note:note});
+  });
+  if(sessionStats(exs).sets===0){toast('علّم مجموعة واحدة على الأقل.');return}
+  var rec={ts:Date.now(),dayId:day.id,dayName:day.name,exercises:exs,pre:Object.assign(blankPre(),d&&d.pre||{}),origSets:plan.orig,adjSets:plan.tot};
+  state.saving=true;updateDerived();
+  Promise.resolve(backend.addSession(rec)).then(function(){
+    delete state.drafts[day.id];persist('drafts');
+    state.saving=false;renderWorkout();window.scrollTo(0,0);
+    toast('تم حفظ الحصة في السجل.');
+  }).catch(function(){state.saving=false;updateDerived();saveFailed()});
+}
+function saveRestDay(){
+  var day=curDay(),plan=dayPlan(day),d=draftFor(day.id,false);
+  var hasDone=false;
+  day.exercises.forEach(function(ex){var e=entryFor(day.id,ex,false,0);if(e&&e.sets.some(function(s){return s.done}))hasDone=true});
+  if(hasDone){toast('لديك مجموعات منجزة. احفظها كحصة أولاً.');return}
+  var rec={ts:Date.now(),dayId:day.id,dayName:day.name,rest:true,exercises:[],pre:Object.assign(blankPre(),d&&d.pre||{}),origSets:plan.orig,adjSets:0};
+  Promise.resolve(backend.addSession(rec)).then(function(){
+    delete state.drafts[day.id];persist('drafts');
+    renderWorkout();window.scrollTo(0,0);
+    toast('تم تسجيل يوم راحة. الراحة جزء من التدريب.');
+  }).catch(saveFailed);
+}
+
+/* ---------- history view ---------- */
+function renderHistory(){
+  var v=$('#view');
+  var chips='<button class="chip'+(state.histDay==='all'?' on':'')+'" data-act="hday" data-day="all">الكل</button>'+state.program.days.map(function(d,i){
+    return '<button class="chip'+(state.histDay===d.id?' on':'')+'" data-act="hday" data-day="'+esc(d.id)+'">'+(i+1)+' · '+esc(shortName(d))+'</button>';
+  }).join('');
+  var list=state.sessions.filter(function(s){return state.histDay==='all'||s.dayId===state.histDay});
+  var body='';
+  if(!state.sessionsLoaded)body='<div class="empty">'+(state.slow?'تعذر الوصول إلى السجل بعد. قد تكون البيانات المعروضة غير محدّثة.':'جارٍ تحميل السجل…')+'</div>';
+  else if(!list.length)body='<div class="empty">'+(state.sessions.length?'لا توجد حصص لهذا اليوم بعد.':'لا توجد حصص محفوظة بعد. أنهِ أول حصة من تبويب التمرين وستظهر هنا.')+'</div>';
+  else body=list.map(function(s){
+    var st=sessionStats(s.exercises);
+    var pre=s.pre||null,work=pre&&pre.work;
+    var tags=(s.rest?'<span class="badge rest">يوم راحة</span>':'')+(work?'<span class="badge '+work+'">مجهود العمل: '+LV[work].n+'</span>':'');
+    var ps=preSummary(pre);
+    var delta='';
+    if(!s.rest){
+      var prev=state.sessions.find(function(x){return !x.rest&&x.dayId===s.dayId&&x.ts<s.ts});
+      if(prev){var pv=sessionStats(prev.exercises).vol,d=st.vol-pv;
+        if(st.vol||pv)delta='<span class="'+(d>0?'up':d<0?'down':'same')+' num">'+(d===0?'مماثل للحصة السابقة':sign(d)+fmt(Math.abs(d))+' كغ عن السابقة')+'</span>';}
+    }
+    var open=!!state.open[s.id];
+    var detail='';
+    if(open){
+      detail='<div class="ses-b">'+(preHas(pre)?'<div class="prebox">'+(work?'مجهود العمل: <b>'+LV[work].n+'</b>':'')+(work&&ps?'<br>':'')+esc(ps)+(s.origSets&&!s.rest?'<br>المجموعات المخططة: '+s.origSets+(s.adjSets!==s.origSets?' ← '+s.adjSets+' بعد التعديل':''):'')+'</div>':'')
+      +(s.exercises||[]).map(function(e){
+        var sets=(e.sets||[]).map(function(x){
+          var t=e.unit==='sec'?(num(x.r)||0)+'ث':fw(num(x.w)||0)+'×'+(num(x.r)||0);
+          return x.done?esc(t):'<i>'+esc(t)+'</i>';
+        }).join(' · ');
+        return '<div class="sx"><h4>'+esc(e.name)+'</h4><div class="vals">'+sets+'</div>'+(e.note?'<p>'+esc(e.note)+'</p>':'')+'</div>';
+      }).join('')
+      +'<div class="row-actions">'+(state.confirmDel===s.id
+        ?'<span style="font-size:13px">حذف هذا السجل نهائياً؟</span><button class="danger" data-act="delyes" data-id="'+esc(s.id)+'">حذف</button><button class="mini" data-act="delno">إلغاء</button>'
+        :'<button class="danger" data-act="del" data-id="'+esc(s.id)+'">حذف السجل</button>')+'</div></div>';
+    }
+    var meta=s.rest?'<span class="ses-m"><strong>راحة</strong>'+esc(ps)+'</span>'
+      :'<span class="ses-m"><strong class="num">'+fmt(st.vol)+' كغ</strong>'+st.sets+' مجموعة'+(s.origSets&&s.origSets!==st.sets?' (من '+s.origSets+' أصلية)':'')+' · '+fmt(st.reps)+' تكرار<br>'+delta+'</span>';
+    return '<article class="ses"><button class="ses-h" data-act="toggle" data-id="'+esc(s.id)+'" aria-expanded="'+open+'">'
+      +'<span><b>'+esc(s.dayName||'')+'</b><small>'+esc(dfFull.format(s.ts))+'</small>'+(tags?'<small>'+tags+'</small>':'')+'</span>'+meta+'</button>'+detail+'</article>';
+  }).join('');
+  v.innerHTML='<div class="chips" role="group" aria-label="تصفية حسب اليوم">'+chips+'</div>'+body;
+}
+
+/* ---------- progress view ---------- */
+function exerciseList(){
+  var map={},order=[];
+  state.sessions.forEach(function(s){(s.exercises||[]).forEach(function(e){
+    if(exStats(e).sets===0)return;var k=nk(e.name);
+    if(!map[k]){map[k]={key:k,name:e.name,unit:e.unit};order.push(k)}
+  })});
+  return order.map(function(k){return map[k]}).sort(function(a,b){return a.name.localeCompare(b.name)});
+}
+function seriesFor(key,metric){
+  var pts=[];
+  state.sessions.slice().reverse().forEach(function(s){
+    var e=(s.exercises||[]).find(function(x){return nk(x.name)===key});if(!e)return;
+    var st=exStats(e);if(!st.sets)return;
+    var y=metric==='top'?st.top:metric==='e1rm'?st.e1rm:(e.unit==='sec'?st.secs:st.vol);
+    var best=null;(e.sets||[]).forEach(function(x){if(!x.done)return;var w=num(x.w)||0,r=num(x.r)||0;
+      if(e.unit==='sec'){if(!best||r>best.r)best={w:0,r:r}}else if(!best||w>best.w||(w===best.w&&r>best.r))best={w:w,r:r}});
+    pts.push({ts:s.ts,y:y,unit:e.unit,best:best,vol:e.unit==='sec'?st.secs:st.vol});
+  });
+  return pts;
+}
+function niceStep(r){var p=Math.pow(10,Math.floor(Math.log10(r))),m=r/p;return (m<=1?1:m<=2?2:m<=2.5?2.5:m<=5?5:10)*p}
+function lineChart(pts,label){
+  var W=360,H=210,L=44,R=16,T=18,B=30;
+  var ys=pts.map(function(p){return p.y}),mn=Math.min.apply(null,ys),mx=Math.max.apply(null,ys);
+  if(mn===mx){var pad=Math.max(1,Math.abs(mx)*0.1);mn-=pad;mx+=pad}else{var pd=(mx-mn)*0.15;mn-=pd;mx+=pd}
+  if(mn<0)mn=0;
+  var step=niceStep((mx-mn)/4),lo=Math.floor(mn/step)*step,hi=Math.ceil(mx/step)*step;
+  if(lo<0)lo=0;
+  var n=pts.length,iw=W-L-R,ih=H-T-B;
+  function X(i){return n===1?L+iw/2:L+i*iw/(n-1)}
+  function Y(y){return T+ih-(y-lo)/(hi-lo)*ih}
+  var g='';
+  for(var t=lo;t<=hi+step/1e6;t+=step){g+='<line class="grid" x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(t).toFixed(1)+'" y2="'+Y(t).toFixed(1)+'"/><text class="ax" x="'+(L-6)+'" y="'+(Y(t)+4).toFixed(1)+'" text-anchor="end">'+fw(t)+'</text>'}
+  var path=pts.map(function(p,i){return (i?'L':'M')+X(i).toFixed(1)+' '+Y(p.y).toFixed(1)}).join(' ');
+  var area=n>1?'<path class="ar" d="'+path+' L'+X(n-1).toFixed(1)+' '+(T+ih)+' L'+X(0).toFixed(1)+' '+(T+ih)+' Z"/>':'';
+  var maxI=ys.indexOf(Math.max.apply(null,ys));
+  var dots=pts.map(function(p,i){
+    var show=n<=7||i===n-1||i===maxI;
+    return '<circle class="dot" cx="'+X(i).toFixed(1)+'" cy="'+Y(p.y).toFixed(1)+'" r="'+(i===n-1?5:3.5)+'"/>'
+      +(show?'<text class="val" x="'+X(i).toFixed(1)+'" y="'+(Y(p.y)-9).toFixed(1)+'" text-anchor="middle">'+fw(+p.y.toFixed(1))+'</text>':'');
+  }).join('');
+  var xl='<text class="ax" x="'+X(0).toFixed(1)+'" y="'+(H-8)+'" text-anchor="'+(n===1?'middle':'start')+'">'+dm(pts[0].ts)+'</text>';
+  if(n>1)xl+='<text class="ax" x="'+X(n-1).toFixed(1)+'" y="'+(H-8)+'" text-anchor="end">'+dm(pts[n-1].ts)+'</text>';
+  if(n>4)xl+='<text class="ax" x="'+X((n-1)/2).toFixed(1)+'" y="'+(H-8)+'" text-anchor="middle">'+dm(pts[Math.round((n-1)/2)].ts)+'</text>';
+  return '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(label)+'">'+g+area+'<path class="ln" d="'+path+'"/>'+dots+xl+'</svg>';
+}
+function weekStart(ts){var d=new Date(ts);d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return d}
+function weeklyChart(){
+  var start=weekStart(Date.now()),weeks=[];
+  for(var i=7;i>=0;i--){var d=new Date(start);d.setDate(d.getDate()-7*i);weeks.push({t:d.getTime(),vol:0,n:0})}
+  state.sessions.forEach(function(s){
+    var w=weekStart(s.ts).getTime(),item=weeks.find(function(x){return x.t===w});
+    if(item){item.vol+=sessionStats(s.exercises).vol;item.n++}
+  });
+  var mx=Math.max.apply(null,weeks.map(function(w){return w.vol}));
+  if(mx<=0)return '<div class="empty">لا توجد بيانات حجم خلال آخر ثمانية أسابيع.</div>';
+  var W=360,H=190,L=8,R=8,T=20,B=30,iw=W-L-R,ih=H-T-B,bw=iw/weeks.length;
+  var bars=weeks.map(function(w,i){
+    var h=w.vol/mx*ih,x=L+i*bw+bw*0.18,cur=i===weeks.length-1;
+    return '<rect class="bar'+(cur?' cur':'')+'" x="'+x.toFixed(1)+'" y="'+(T+ih-h).toFixed(1)+'" width="'+(bw*0.64).toFixed(1)+'" height="'+Math.max(h,w.vol>0?2:0).toFixed(1)+'" rx="3"/>'
+      +(w.vol>0?'<text class="val" x="'+(x+bw*0.32).toFixed(1)+'" y="'+(T+ih-h-5).toFixed(1)+'" text-anchor="middle">'+fmt(w.vol)+'</text>':'')
+      +'<text class="ax" x="'+(x+bw*0.32).toFixed(1)+'" y="'+(H-10)+'" text-anchor="middle">'+dm(w.t)+'</text>';
+  }).join('');
+  return '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="حجم التدريب الأسبوعي بالكيلوغرام">'+'<line class="grid" x1="'+L+'" x2="'+(W-R)+'" y1="'+(T+ih)+'" y2="'+(T+ih)+'"/>'+bars+'</svg>';
+}
+/* How work effort relates to performance: strength change per exercise vs. its previous occurrence, grouped by level. */
+function impactHtml(){
+  var asc=state.sessions.filter(function(s){return !s.rest}).slice().reverse();
+  var rests=state.sessions.filter(function(s){return s.rest}).length;
+  var groups={normal:[],hard:[],extreme:[],none:[]};
+  asc.forEach(function(s,idx){
+    var g=(s.pre&&s.pre.work)||'none',ratios=[];
+    (s.exercises||[]).forEach(function(e){
+      if(e.unit==='sec')return;var st=exStats(e);if(!(st.e1rm>0))return;
+      var k=nk(e.name),prev=null;
+      for(var j=idx-1;j>=0&&prev===null;j--){
+        var pe=(asc[j].exercises||[]).find(function(x){return nk(x.name)===k&&x.unit!=='sec'&&exStats(x).e1rm>0});
+        if(pe)prev=exStats(pe).e1rm;
+      }
+      if(prev)ratios.push(st.e1rm/prev-1);
+    });
+    var done=sessionStats(s.exercises).sets;
+    groups[g].push({frac:s.origSets>0?done/s.origSets:null,ratio:ratios.length?avg(ratios):null});
+  });
+  var names={normal:'طبيعي',hard:'شاق',extreme:'شديد جداً',none:'غير محدد'};
+  var any=false,rows='';
+  ['normal','hard','extreme','none'].forEach(function(k){
+    var g=groups[k];if(!g.length)return;any=true;
+    var fr=g.filter(function(x){return x.frac!==null}).map(function(x){return x.frac});
+    var rt=g.filter(function(x){return x.ratio!==null}).map(function(x){return x.ratio});
+    var rv=rt.length?avg(rt)*100:null;
+    rows+='<span>'+names[k]+'</span><span class="c">'+g.length+'</span><span class="c">'+(fr.length?Math.round(avg(fr)*100)+'%':'—')+'</span>'
+      +'<span class="c '+(rv===null?'':rv>0.05?'up':rv<-0.05?'down':'same')+'">'+(rv===null?'—':sign(rv)+Math.abs(rv).toFixed(1)+'%')+'</span>';
+  });
+  if(!any&&!rests)return '';
+  return '<section class="card"><h3>أثر مجهود العمل على أدائك</h3>'
+    +(any?'<div class="imp"><span class="h">المستوى</span><span class="h c">الحصص</span><span class="h c">من المجموعات الأصلية</span><span class="h c">تغيّر القوة</span>'+rows+'</div>'
+      +'<p class="chg">تغيّر القوة يقارن أفضل قوة مقدّرة لكل تمرين بآخر مرة سبقته. تحتاج عدة حصص في كل مستوى ليكون الرقم ذا معنى.</p>':'')
+    +(rests?'<p class="chg">أيام الراحة المسجلة: '+rests+'</p>':'')+'</section>';
+}
+function renderProgress(){
+  var v=$('#view'),list=exerciseList();
+  if(!state.sessionsLoaded){v.innerHTML='<div class="empty">'+(state.slow?'تعذر الوصول إلى السجل بعد.':'جارٍ التحميل…')+'</div>';return}
+  if(!list.length){v.innerHTML='<div class="empty">لا توجد بيانات كافية بعد. بعد حفظ أول حصة سترى هنا تطور الأوزان والقوة والحجم.</div>'+impactHtml();return}
+  if(!state.progEx||!list.some(function(x){return x.key===state.progEx})){
+    var first=null;
+    for(var i=0;i<state.sessions.length&&!first;i++){first=(state.sessions[i].exercises||[]).find(function(e){return exStats(e).sets>0})}
+    state.progEx=first?nk(first.name):list[0].key;
+  }
+  var info=list.find(function(x){return x.key===state.progEx});
+  var sec=info.unit==='sec';
+  var metrics=sec?[['top','أطول مدة (ث)'],['vol','إجمالي الثواني']]:[['top','أعلى وزن'],['e1rm','القوة المقدّرة'],['vol','الحجم']];
+  if(!metrics.some(function(m){return m[0]===state.metric}))state.metric='top';
+  var pts=seriesFor(state.progEx,state.metric);
+  var mlabel=metrics.filter(function(m){return m[0]===state.metric})[0][1];
+  var chg='';
+  if(pts.length>1){var a=pts[0].y,b=pts[pts.length-1].y,d=b-a;
+    chg='من '+fw(+a.toFixed(1))+' إلى '+fw(+b.toFixed(1))+' ('+(d===0?'بدون تغيير':sign(d)+fw(+Math.abs(d).toFixed(1)))+') خلال '+pts.length+' حصص.';}
+  else chg='حصة واحدة مسجلة لهذا التمرين حتى الآن. الخط يظهر بعد الحصة الثانية.';
+  var unit=sec?'ث':'كغ';
+  var rows=pts.slice().reverse().slice(0,6).map(function(p){
+    var best=p.best?(sec?p.best.r+'ث':fw(p.best.w)+'×'+p.best.r):'—';
+    return '<span>'+esc(dfShort.format(p.ts))+'</span><span class="v">'+esc(best)+'</span><span class="r">'+fmt(p.vol)+' '+unit+'</span>';
+  }).join('');
+  v.innerHTML='<section class="card"><label class="fld" for="pex">التمرين</label>'
+    +'<select id="pex" data-act="pex">'+list.map(function(x){return '<option value="'+esc(x.key)+'"'+(x.key===state.progEx?' selected':'')+'>'+esc(x.name)+'</option>'}).join('')+'</select>'
+    +'<div style="height:12px"></div>'
+    +'<div class="seg" role="group" aria-label="المقياس">'+metrics.map(function(m){return '<button class="'+(m[0]===state.metric?'on':'')+'" data-act="pmetric" data-m="'+m[0]+'" aria-pressed="'+(m[0]===state.metric)+'">'+m[1]+'</button>'}).join('')+'</div>'
+    +'<div class="chart">'+lineChart(pts,mlabel+' لتمرين '+info.name)+'</div><p class="chg">'+chg+'</p>'
+    +(state.metric==='e1rm'?'<p class="chg">القوة المقدّرة تقدير تقريبي لأقصى وزن لمرة واحدة، محسوب من أفضل مجموعة في كل حصة.</p>':'')
+    +'</section>'
+    +'<section class="card"><h3>آخر الحصص لهذا التمرين</h3><div class="tbl"><span class="h">التاريخ</span><span class="h v">أفضل مجموعة</span><span class="h r">'+(sec?'الإجمالي':'الحجم')+'</span>'+rows+'</div></section>'
+    +'<section class="card"><h3>حجم التدريب الأسبوعي (كغ)</h3><div class="chart">'+weeklyChart()+'</div></section>'
+    +impactHtml();
+}
+
+/* ---------- program view ---------- */
+function renderProgram(){
+  var v=$('#view');
+  v.innerHTML='<p class="hint">عدّل أسماء التمارين والمجموعات والتكرارات متى شئت. الحصص المحفوظة في السجل لا تتغير، ويبقى تاريخ كل تمرين مرتبطاً باسمه. نوع التمرين (أساسي أو عزل) يحدد أي التمارين تُخفَّف أولاً في الحصص الشاقة.</p>'
+  +state.program.days.map(function(d,di){
+    return '<section class="card pday" data-day="'+esc(d.id)+'"><label class="fld" for="dn-'+esc(d.id)+'">اليوم '+(di+1)+'</label>'
+    +'<input class="tin dname" id="dn-'+esc(d.id)+'" value="'+esc(d.name)+'">'
+    +d.exercises.map(function(ex,ei){
+      var k=kindOf(ex);
+      return '<div class="prow" data-ex="'+esc(ex.id)+'">'
+      +'<input class="tin pn" value="'+esc(ex.name)+'" aria-label="اسم التمرين">'
+      +'<div class="pnums"><label>مجموعات<input class="tin ps" inputmode="numeric" value="'+ex.sets+'"></label>'
+      +'<label>من<input class="tin pmin" inputmode="numeric" value="'+ex.repMin+'"></label>'
+      +'<label>إلى<input class="tin pmax" inputmode="numeric" value="'+ex.repMax+'"></label>'
+      +'<label>الوحدة<select class="pu"><option value="reps"'+(ex.unit!=='sec'?' selected':'')+'>تكرار</option><option value="sec"'+(ex.unit==='sec'?' selected':'')+'>ثانية</option></select></label>'
+      +'<label>النوع<select class="pk"><option value="compound"'+(k==='compound'?' selected':'')+'>أساسي</option><option value="isolation"'+(k==='isolation'?' selected':'')+'>عزل</option></select></label></div>'
+      +'<div class="pact"><button class="mini" data-act="pup"'+(ei===0?' disabled':'')+'>أعلى</button><button class="mini" data-act="pdown"'+(ei===d.exercises.length-1?' disabled':'')+'>أسفل</button><button class="mini del" data-act="pdel">حذف</button></div></div>';
+    }).join('')
+    +'<button class="ghost" data-act="padd">+ إضافة تمرين</button></section>';
+  }).join('')
+  +'<section class="card"><h3>نسخة احتياطية</h3><p class="hint" style="margin-top:0">نزّل برنامجك وكل حصصك كملف JSON تحتفظ به عندك.</p><button class="ghost" data-act="export" style="margin-top:0">تصدير البيانات</button></section>';
+}
+function findEx(dayId,exId){
+  var d=state.program.days.find(function(x){return x.id===dayId});
+  if(!d)return {};var i=d.exercises.findIndex(function(x){return x.id===exId});
+  return {d:d,i:i,ex:d.exercises[i]};
+}
+function exportData(){
+  var c=window.claude;
+  Promise.resolve(c&&c.use?c.use('downloads'):null).then(function(dl){
+    if(!dl&&!(window.AndroidBridge&&window.AndroidBridge.saveFile)){toast('التصدير غير متاح في هذا العرض.');return}
+    var payload={exportedAt:new Date().toISOString(),program:state.program,sessions:state.sessions.map(function(s){var o=Object.assign({},s);delete o.id;return o})};
+    var fname='iron-log-'+new Date().toISOString().slice(0,10)+'.json',txt=JSON.stringify(payload,null,2);
+    if(!dl){var ok=window.AndroidBridge.saveFile(fname,txt);toast(ok?'تم حفظ النسخة في مجلد التنزيلات (Downloads).':'تعذر حفظ الملف.');return}
+    return dl.save({filename:fname,data:txt}).then(function(){toast('تم تصدير النسخة الاحتياطية.')});
+  }).catch(function(e){if(e&&e.code==='declined')return;toast('تعذر التصدير.')});
+}
+
+/* ---------- events ---------- */
+function saveUi(){try{localStorage.setItem('wt:ui',JSON.stringify({dayId:state.dayId,tab:state.tab}))}catch(e){}}
+function render(){
+  $$('.tab').forEach(function(b){var on=b.dataset.tab===state.tab;b.classList.toggle('on',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+  ({workout:renderWorkout,history:renderHistory,progress:renderProgress,program:renderProgram})[state.tab]();
+  renderNotice();
+}
+function cardCtx(el){
+  var card=el.closest('.ex');if(!card)return null;
+  var day=curDay(),ex=day.exercises.find(function(x){return x.id===card.dataset.ex});if(!ex)return null;
+  var e=entryFor(day.id,ex,true,0),row=el.closest('.set'),i=row?+row.dataset.i:-1;
+  return {card:card,day:day,ex:ex,e:e,row:row,i:i};
+}
+function setWork(val){
+  var d=draftFor(state.dayId,true);
+  d.pre.work=val||null;d.ov={};
+  queue('drafts');renderWorkout();
+}
+document.addEventListener('click',function(ev){
+  var t=ev.target.closest('[data-act]');if(!t)return;
+  var act=t.dataset.act,c,d;
+  switch(act){
+    case 'tab':state.tab=t.dataset.tab;state.confirmDel=null;saveUi();render();window.scrollTo(0,0);break;
+    case 'day':state.dayId=t.dataset.day;saveUi();renderWorkout();window.scrollTo(0,0);break;
+    case 'pre':
+      d=draftFor(state.dayId,true);var k=t.dataset.k,val;
+      if(k==='pain'){d.pre.pain=!d.pre.pain;queue('drafts');renderPre();break}
+      val=(k==='soreness'||k==='work')?t.dataset.v:parseInt(t.dataset.v,10);
+      if(k==='work'){setWork(d.pre.work===val?null:val);break}
+      d.pre[k]=d.pre[k]===val?null:val;queue('drafts');renderPre();break;
+    case 'recopen':state.recOpen=!state.recOpen;renderPre();break;
+    case 'guide':
+      var gc=t.closest('.ex'),gkey=gc&&gc.dataset.gk;if(!gkey)break;
+      state.gopen[gkey]=!state.gopen[gkey];
+      $('.gwrap',gc).innerHTML=state.gopen[gkey]?guideHtml(gkey):'';
+      t.textContent=state.gopen[gkey]?'إخفاء الشرح':'شرح التمرين';
+      t.setAttribute('aria-expanded',!!state.gopen[gkey]);break;
+    case 'applyreco':setWork(t.dataset.v);break;
+    case 'restday':saveRestDay();break;
+    case 'restore':
+      var card=t.closest('.ex'),dd=draftFor(state.dayId,true);
+      dd.ov[card.dataset.ex]=1;queue('drafts');renderWorkout();break;
+    case 'done':
+      c=cardCtx(t);if(!c)break;var s=c.e.sets[c.i];
+      if(!s.done&&!validSet(c.ex,s)){toast(c.ex.unit==='sec'?'أدخل المدة أولاً.':'أدخل الوزن والتكرارات أولاً.');break}
+      s.done=!s.done;queue('drafts');updateDerived();break;
+    case 'addset':
+      c=cardCtx(t);if(!c)break;
+      var pl=dayPlan(c.day),n=pl.shown[c.ex.id];
+      draftFor(c.day.id,true).ov[c.ex.id]=n+1;
+      queue('drafts');renderWorkout();break;
+    case 'rmset':
+      c=cardCtx(t);if(!c)break;
+      var pl2=dayPlan(c.day),n2=pl2.shown[c.ex.id];
+      if(n2<=1)break;
+      var lastSet=c.e.sets[n2-1];
+      if(lastSet&&setHasData(lastSet)){toast('فرّغ المجموعة الأخيرة أولاً.');break}
+      c.e.sets.length=Math.min(c.e.sets.length,n2-1);
+      draftFor(c.day.id,true).ov[c.ex.id]=n2-1;
+      queue('drafts');renderWorkout();break;
+    case 'finish':finishSession();break;
+    case 'hday':state.histDay=t.dataset.day;renderHistory();break;
+    case 'toggle':var id=t.dataset.id;state.open[id]=!state.open[id];if(!state.open[id])state.confirmDel=null;renderHistory();break;
+    case 'del':state.confirmDel=t.dataset.id;renderHistory();break;
+    case 'delno':state.confirmDel=null;renderHistory();break;
+    case 'delyes':
+      var did=t.dataset.id;state.confirmDel=null;
+      Promise.resolve(backend.delSession(did)).then(function(){toast('تم الحذف.')}).catch(saveFailed);
+      state.sessions=state.sessions.filter(function(x){return x.id!==did});renderHistory();break;
+    case 'pmetric':state.metric=t.dataset.m;renderProgress();break;
+    case 'padd':
+      var pd=state.program.days.find(function(x){return x.id===t.closest('.pday').dataset.day});
+      pd.exercises.push({id:'x'+Date.now().toString(36)+rid(),name:'New Exercise',sets:3,repMin:8,repMax:12,unit:'reps',kind:'compound'});
+      queue('program');renderProgram();
+      var rows=$$('.pday[data-day="'+pd.id+'"] .prow .pn');var last=rows[rows.length-1];if(last){last.focus();last.select()}break;
+    case 'pdel':case 'pup':case 'pdown':
+      var f=findEx(t.closest('.pday').dataset.day,t.closest('.prow').dataset.ex);if(!f.ex)break;
+      if(act==='pdel')f.d.exercises.splice(f.i,1);
+      else{var j=act==='pup'?f.i-1:f.i+1;if(j<0||j>=f.d.exercises.length)break;var tmp=f.d.exercises[j];f.d.exercises[j]=f.ex;f.d.exercises[f.i]=tmp}
+      queue('program');renderProgram();break;
+    case 'export':exportData();break;
+  }
+});
+document.addEventListener('input',function(ev){
+  var el=ev.target,c;
+  if(el.matches('.set .w,.set .r')){
+    c=cardCtx(el);if(!c)return;var s=c.e.sets[c.i];
+    if(el.classList.contains('w'))s.w=el.value;else s.r=el.value;
+    if(s.done&&!validSet(c.ex,s))s.done=false;
+    queue('drafts');updateDerived();
+  }else if(el.matches('.note')){
+    c=cardCtx(el);if(!c)return;c.e.note=el.value;queue('drafts');
+  }else if(el.matches('.pday input')){
+    var day=state.program.days.find(function(x){return x.id===el.closest('.pday').dataset.day});if(!day)return;
+    if(el.classList.contains('dname')){day.name=el.value;queue('program');return}
+    var row=el.closest('.prow'),ex=day.exercises.find(function(x){return x.id===row.dataset.ex});if(!ex)return;
+    if(el.classList.contains('pn'))ex.name=el.value;
+    else{var n=parseInt(el.value,10);if(!isFinite(n)||n<1)return;n=Math.min(n,200);
+      if(el.classList.contains('ps'))ex.sets=Math.min(n,20);else if(el.classList.contains('pmin'))ex.repMin=n;else if(el.classList.contains('pmax'))ex.repMax=n}
+    queue('program');
+  }
+});
+document.addEventListener('change',function(ev){
+  var el=ev.target;
+  if(el.id==='pex'){state.progEx=el.value;renderProgress();return}
+  if(el.matches('.pday .pk')){
+    var h=findEx(el.closest('.pday').dataset.day,el.closest('.prow').dataset.ex);if(!h.ex)return;
+    h.ex.kind=el.value;queue('program');return;
+  }
+  if(el.matches('.pday .pu')){
+    var f=findEx(el.closest('.pday').dataset.day,el.closest('.prow').dataset.ex);if(!f.ex)return;
+    f.ex.unit=el.value;
+    if(f.ex.unit==='sec'&&f.ex.repMax<15){f.ex.repMin=30;f.ex.repMax=45}
+    if(f.ex.unit==='reps'&&f.ex.repMax>30){f.ex.repMin=8;f.ex.repMax=12}
+    queue('program');renderProgram();return;
+  }
+  if(el.matches('.pday .pmin,.pday .pmax,.pday .ps')){
+    var g=findEx(el.closest('.pday').dataset.day,el.closest('.prow').dataset.ex);if(!g.ex)return;
+    if(g.ex.repMax<g.ex.repMin)g.ex.repMax=g.ex.repMin;
+    $('.ps',el.closest('.prow')).value=g.ex.sets;$('.pmin',el.closest('.prow')).value=g.ex.repMin;$('.pmax',el.closest('.prow')).value=g.ex.repMax;
+    queue('program');
+  }
+});
+
+/* ---------- boot ---------- */
+function validProgram(p){
+  return p&&Array.isArray(p.days)&&p.days.length&&p.days.every(function(d){return d&&d.id&&Array.isArray(d.exercises)&&d.exercises.every(function(e){return e&&e.id&&e.name!=null&&e.sets>0})});
+}
+function boot(){
+  try{var ui=JSON.parse(localStorage.getItem('wt:ui')||'null');if(ui){if(ui.dayId)state.dayId=ui.dayId;if(ui.tab&&/^(workout|history|progress|program)$/.test(ui.tab))state.tab=ui.tab}}catch(e){}
+  $('#today').textContent=dfLong.format(new Date());
+  render();
+  var c=window.claude;
+  var caps=(c&&c.use)?Promise.all([c.use('db'),c.use('user')]).then(function(r){
+    var db=r[0],user=r[1];
+    return Promise.resolve(user&&user.id?user.id():null).then(function(uid){return db&&uid?dbBackend(db,uid):null});
+  }).catch(function(){return null}):Promise.resolve(null);
+  caps.then(function(b){
+    backend=b||localBackend();
+    return backend.load().catch(function(){
+      if(backend.mode==='db'){backend=localBackend();return backend.load()}
+      return {program:null,drafts:{}};
+    });
+  }).then(function(loaded){
+    if(validProgram(loaded.program))state.program=clone(loaded.program);
+    if(!state.program.days.some(function(d){return d.id===state.dayId}))state.dayId=state.program.days[0].id;
+    state.drafts=Object.assign({},loaded.drafts||{},cleanDrafts());
+    state.mode=backend.mode;
+    render();
+    var slowT=setTimeout(function(){if(!state.sessionsLoaded){state.slow=true;if(state.tab!=='workout')render()}},10000);
+    backend.watch(function(list){
+      clearTimeout(slowT);state.sessions=list;state.sessionsLoaded=true;state.slow=false;
+      if(state.tab==='workout')updateDerived();else if(state.tab==='history')renderHistory();else if(state.tab==='progress')renderProgress();
+    },function(){state.slow=true;if(state.tab!=='workout')render()});
+  });
+}
+boot();
+})();
+</script>
+
+</body>
+</html>
